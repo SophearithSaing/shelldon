@@ -1,0 +1,293 @@
+{
+  "project": "Shelldon",
+  "description": "Desktop PR review for GPUI. Browse repositories, preview changes, and review code alongside conversations with your local harness.",
+  "status": "draft",
+  "pixelRatio": 3,
+  "colors": "design-system/colors.png",
+  "specifications": "design-system/specification.json",
+  "defaultMode": "light",
+  "modes": {
+    "light": {
+      "colors": "design-system/colors-light.png",
+      "components": "design-system/components-light.png",
+      "brand": "design-system/brand-light.png"
+    },
+    "dark": {
+      "colors": "design-system/colors-dark.png",
+      "components": "design-system/components-dark.png",
+      "brand": "design-system/brand-dark.png"
+    }
+  },
+  "screens": [
+    {
+      "id": "pull-requests",
+      "name": "Pull requests",
+      "group": "Desktop workspace",
+      "status": "draft",
+      "image": "images/01-pull-requests.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/pull-requests/screen.html",
+      "notes": "source/screens/pull-requests/notes.md"
+    },
+    {
+      "id": "review-loading",
+      "name": "Files changed · Loading",
+      "group": "PR source",
+      "status": "draft",
+      "image": "images/02-review-loading.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/review-loading/screen.html",
+      "notes": "source/screens/review-loading/notes.md"
+    },
+    {
+      "id": "review",
+      "name": "Review · Code and conversation",
+      "group": "Desktop workspace",
+      "status": "draft",
+      "image": "images/03-review.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/review/screen.html",
+      "notes": "source/screens/review/notes.md"
+    },
+    {
+      "id": "review-inline",
+      "name": "Review · Inline composer",
+      "group": "Desktop workspace",
+      "status": "draft",
+      "image": "images/04-review-inline.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/review-inline/screen.html",
+      "notes": "source/screens/review-inline/notes.md"
+    },
+    {
+      "id": "review-inline-reply",
+      "name": "Review · Inline conversation",
+      "group": "Desktop workspace",
+      "status": "draft",
+      "image": "images/05-review-inline-reply.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/review-inline-reply/screen.html",
+      "notes": "source/screens/review-inline-reply/notes.md"
+    },
+    {
+      "id": "review-focus",
+      "name": "Review · Panels collapsed",
+      "group": "Desktop workspace",
+      "status": "draft",
+      "image": "images/06-review-focus.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/review-focus/screen.html",
+      "notes": "source/screens/review-focus/notes.md"
+    },
+    {
+      "id": "review-new-commits",
+      "name": "Files changed · New commits available",
+      "group": "PR source",
+      "status": "draft",
+      "image": "images/07-review-new-commits.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/review-new-commits/screen.html",
+      "notes": "source/screens/review-new-commits/notes.md"
+    },
+    {
+      "id": "review-refreshing",
+      "name": "Files changed · Refreshing",
+      "group": "PR source",
+      "status": "draft",
+      "image": "images/08-review-refreshing.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/review-refreshing/screen.html",
+      "notes": "source/screens/review-refreshing/notes.md"
+    },
+    {
+      "id": "quiz-start",
+      "name": "Quiz · Generate",
+      "group": "Quiz",
+      "status": "draft",
+      "image": "images/09-quiz-start.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/quiz-start/screen.html",
+      "notes": "source/screens/quiz-start/notes.md"
+    },
+    {
+      "id": "quiz-loading",
+      "name": "Quiz · Generating",
+      "group": "Quiz",
+      "status": "draft",
+      "image": "images/10-quiz-loading.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/quiz-loading/screen.html",
+      "notes": "source/screens/quiz-loading/notes.md"
+    },
+    {
+      "id": "quiz",
+      "name": "Quiz · Questions ready",
+      "group": "Quiz",
+      "status": "draft",
+      "image": "images/11-quiz.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/quiz/screen.html",
+      "notes": "source/screens/quiz/notes.md"
+    },
+    {
+      "id": "quiz-outdated",
+      "name": "Quiz · New commits, refresh needed",
+      "group": "Quiz",
+      "status": "draft",
+      "image": "images/12-quiz-outdated.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/quiz-outdated/screen.html",
+      "notes": "source/screens/quiz-outdated/notes.md"
+    },
+    {
+      "id": "semantic-start",
+      "name": "Semantic review · Generate",
+      "group": "Semantic review",
+      "status": "draft",
+      "image": "images/13-semantic-start.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/semantic-start/screen.html",
+      "notes": "source/screens/semantic-start/notes.md"
+    },
+    {
+      "id": "semantic-loading",
+      "name": "Semantic review · Generating",
+      "group": "Semantic review",
+      "status": "draft",
+      "image": "images/14-semantic-loading.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/semantic-loading/screen.html",
+      "notes": "source/screens/semantic-loading/notes.md"
+    },
+    {
+      "id": "semantic-review",
+      "name": "Semantic review · Grouped changes",
+      "group": "Semantic review",
+      "status": "draft",
+      "image": "images/15-semantic-review.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/semantic-review/screen.html",
+      "notes": "source/screens/semantic-review/notes.md"
+    },
+    {
+      "id": "semantic-outdated",
+      "name": "Semantic review · New commits, refresh needed",
+      "group": "Semantic review",
+      "status": "draft",
+      "image": "images/16-semantic-outdated.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/semantic-outdated/screen.html",
+      "notes": "source/screens/semantic-outdated/notes.md"
+    },
+    {
+      "id": "review-dark",
+      "name": "Dark · Review with conversation open",
+      "group": "Dark direction",
+      "status": "draft",
+      "image": "images/17-review-dark.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/review-dark/screen.html",
+      "notes": "source/screens/review-dark/notes.md"
+    },
+    {
+      "id": "quiz-outdated-dark",
+      "name": "Dark · Quiz with outdated notice",
+      "group": "Dark direction",
+      "status": "draft",
+      "image": "images/18-quiz-outdated-dark.png",
+      "width": 4320,
+      "height": 2880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "source": "source/screens/quiz-outdated-dark/screen.html",
+      "notes": "source/screens/quiz-outdated-dark/notes.md"
+    }
+  ]
+}

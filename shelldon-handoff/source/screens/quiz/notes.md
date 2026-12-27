@@ -1,0 +1,5 @@
+# Quiz · Questions ready
+
+Reached from `quiz-loading`, not automatically when opening Quiz. The harness determines the question count; five sample questions are supplied for demo PR #248. Select an answer and Check answer to reveal the explanation and correct answer; View source opens the relevant file/line in `review`. Next question advances; See results appears after the final returned question, summarizes submitted answers and offers Try again. Try again resets practice answers only, not generation, and does not spend tokens or regenerate questions.
+
+Tab count, question index/total, progress segments and final score denominator all derive from the PR's returned question array. Switching features or PRs and back restores the array and question/answer state for the page visit without new generation. Quiz answers never mark diff rows understood or claim code safety. Choices use accessible native radio inputs, labels, required validation and shared focus styling. Data and generation are simulated; real empty/error/outdated-revision integration states remain future work.

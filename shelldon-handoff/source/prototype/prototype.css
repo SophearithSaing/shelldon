@@ -1,0 +1,8 @@
+[data-design-project="shelldon"] {
+  margin: 0;
+  height: 100%;
+}
+[data-design-project="shelldon"] .prototype-root {
+  height: 100dvh;
+  min-width: 1120px;
+}

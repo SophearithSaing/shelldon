@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Shelldon app icon</title>
+  <rect x=".5" y=".5" width="31" height="31" rx="7.5" fill="#162c23" stroke="#315343"/>
+  <g transform="translate(2.56 2.1) scale(.84)">
+    <path fill="#b1e77d" d="M3.75 20.6 1 17.35c-.28-.34.03-.81.44-.68l2.98.92C5.52 11.96 9.64 8 14.91 8c5.45 0 9.39 3.77 10.11 9.28.74-1.89 2.02-3.16 3.58-3.16 1.36 0 2.4 1.07 2.4 2.53 0 2.29-1.78 3.95-4.15 3.95H3.75Z"/>
+    <path fill="#b1e77d" d="M6.9 22.3h4.38l-.75 2.05c-.15.42-.55.7-.99.7H6.82c-.59 0-1-.58-.8-1.14l.88-1.61Zm12.49 0h4.38l-.75 2.05c-.15.42-.55.7-.99.7h-2.72c-.59 0-1-.58-.8-1.14l.88-1.61Z"/>
+    <path d="m10.75 12.9 3.05 2.75-3.05 2.75m6.25 0h3.15" fill="none" stroke="#162c23" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="27.9" cy="16.3" r=".7" fill="#162c23"/>
+  </g>
+</svg>

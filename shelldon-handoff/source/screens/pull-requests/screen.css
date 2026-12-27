@@ -1,0 +1,6 @@
+[data-screen="pull-requests"] {
+  height: 100%;
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  font-family: var(--ds-font-sans);
+}

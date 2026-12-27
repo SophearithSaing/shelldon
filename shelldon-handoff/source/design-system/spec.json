@@ -1,0 +1,363 @@
+{
+  "brandIdentity": {
+    "name": "Shelldon",
+    "concept": "A compact turtle with a terminal caret and cursor cut into its shell. The silhouette carries the original turtle idea into the quieter review toolbar.",
+    "documentation": "design-system/brand/README.md",
+    "wordmark": {
+      "text": "Shelldon",
+      "family": "--ds-font-display",
+      "weight": 720
+    },
+    "assets": [
+      {
+        "name": "Signature · paper",
+        "kind": "mark",
+        "path": "design-system/brand/mark-light.svg",
+        "background": "--ds-brand-light",
+        "foreground": "--ds-brand-dark",
+        "usage": "Evergreen turtle and ink lettering for paper and light toolbars."
+      },
+      {
+        "name": "Signature · charcoal",
+        "kind": "mark",
+        "path": "design-system/brand/mark-dark.svg",
+        "background": "--ds-brand-dark",
+        "foreground": "--ds-brand-light",
+        "usage": "Leaf-green turtle and light lettering for charcoal and dark toolbars."
+      },
+      {
+        "name": "App icon",
+        "kind": "app-icon",
+        "path": "design-system/brand/app-icon.svg",
+        "background": "--ds-brand-light",
+        "foreground": "--ds-brand-dark",
+        "usage": "Self-contained evergreen tile for the browser tab and compact standalone use."
+      }
+    ],
+    "guidelines": [
+      "Use the supplied SVG mark at 24px or larger in the signature; keep 4px clear space around the mark and wordmark together.",
+      "Pair the evergreen mark with a light background and the leaf-green mark with a dark background. Keep the app-icon tile out of the toolbar signature.",
+      "Use “Shelldon” for a standalone mark; the labeled home button uses “Shelldon home” with a decorative mark."
+    ]
+  },
+  "status": "draft",
+  "principles": [
+    "Code and conversation before chrome",
+    "Dock opaque panes along shared dividers. Use native focus and keyboard actions.",
+    "Ask at the source; keep the evidence",
+    "Your harness is the brain",
+    "Understanding is not an approval score",
+    "Understanding is the rounded percentage of displayed diff rows marked understood, counted once across overlapping views. Mark a diff block or selected rows; marked runs fold in place and can be reopened or unmarked. The left panel and collapsed rail show progress. Quiz and conversations never mark code automatically."
+  ],
+  "colorGroups": [
+    {
+      "name": "Shell green & quiet surfaces",
+      "description": "Shell-green actions on paper in light mode; leaf-green actions on charcoal in dark mode. All panes have solid fills.",
+      "colors": [
+        {
+          "name": "Brand action",
+          "token": "--ds-accent",
+          "foreground": "--ds-on-accent",
+          "usage": "Primary actions, active navigation and focus: shell green in light mode, vibrant high-contrast leaf green in dark mode."
+        },
+        {
+          "name": "On brand action",
+          "token": "--ds-on-accent",
+          "usage": "High-contrast button labels: white on shell green, dark text on leaf green."
+        },
+        {
+          "name": "Leaf lime",
+          "token": "--ds-lime",
+          "usage": "Logo-derived decorative accent. Never small text on white."
+        },
+        {
+          "name": "Selected range",
+          "token": "--ds-selected",
+          "usage": "Source selection with a green edge and explicit line anchor."
+        },
+        {
+          "name": "Green wash",
+          "token": "--ds-accent-soft",
+          "usage": "Source anchors and quiet feedback states."
+        },
+        {
+          "name": "Canvas",
+          "token": "--ds-canvas",
+          "usage": "Docked navigation, Conversations panel and empty workspaces."
+        },
+        {
+          "name": "Paper",
+          "token": "--ds-paper",
+          "usage": "Source, active controls, PR list, inspector and input fields."
+        },
+        {
+          "name": "Surface",
+          "token": "--ds-surface",
+          "usage": "Hunk headers and quiet control groups."
+        }
+      ]
+    },
+    {
+      "name": "Desktop navigation",
+      "description": "Selected rows carry an opaque mode-specific fill and a separate focus indicator.",
+      "colors": [
+        {
+          "name": "Current item",
+          "token": "--ds-navigation",
+          "usage": "Active PR, repository, status filter and source file."
+        }
+      ]
+    },
+    {
+      "name": "Content & boundaries",
+      "description": "Cool ink, restrained borders, readable metadata.",
+      "colors": [
+        {
+          "name": "Ink",
+          "token": "--ds-ink",
+          "usage": "Headings, code, body."
+        },
+        {
+          "name": "Muted",
+          "token": "--ds-muted",
+          "usage": "Secondary text and placeholders with mode-appropriate contrast."
+        },
+        {
+          "name": "Border",
+          "token": "--ds-border",
+          "usage": "Panel boundaries."
+        },
+        {
+          "name": "Control border",
+          "token": "--ds-border-strong",
+          "usage": "Composer outlines and stronger interactive boundaries."
+        },
+        {
+          "name": "Keywords",
+          "token": "--ds-syntax-key",
+          "usage": "Source keywords."
+        },
+        {
+          "name": "Strings",
+          "token": "--ds-syntax-str",
+          "usage": "Source string literals."
+        }
+      ]
+    },
+    {
+      "name": "Feedback",
+      "description": "Pair color with plus/minus signs, labels and explanations. Amber echoes the logo's small sparks.",
+      "colors": [
+        {
+          "name": "Added",
+          "token": "--ds-success",
+          "usage": "Positive change counts with plus sign."
+        },
+        {
+          "name": "Success wash",
+          "token": "--ds-success-soft",
+          "usage": "Positive feedback surfaces; separate from diff fills."
+        },
+        {
+          "name": "Removed",
+          "token": "--ds-error",
+          "usage": "Removal counts and incorrect-answer labels."
+        },
+        {
+          "name": "Error wash",
+          "token": "--ds-error-soft",
+          "usage": "Error feedback surfaces; separate from diff fills."
+        },
+        {
+          "name": "Amber",
+          "token": "--ds-warning",
+          "usage": "In-progress label."
+        },
+        {
+          "name": "Amber wash",
+          "token": "--ds-warning-soft",
+          "usage": "In-progress badge background."
+        }
+      ]
+    },
+    {
+      "name": "Diff contrast",
+      "description": "Darker gutters and explicit plus/minus signs distinguish additions and deletions. Selection retains its neutral fill and accent edge.",
+      "colors": [
+        {
+          "name": "Added line",
+          "token": "--ds-diff-add",
+          "foreground": "--ds-ink",
+          "usage": "Added source rows in Files changed and Semantic review."
+        },
+        {
+          "name": "Added gutter",
+          "token": "--ds-diff-add-gutter",
+          "foreground": "--ds-success",
+          "usage": "Added line numbers and bold plus markers."
+        },
+        {
+          "name": "Removed line",
+          "token": "--ds-diff-del",
+          "foreground": "--ds-ink",
+          "usage": "Deleted source rows in Files changed and Semantic review."
+        },
+        {
+          "name": "Removed gutter",
+          "token": "--ds-diff-del-gutter",
+          "foreground": "--ds-error",
+          "usage": "Deleted line numbers and bold minus markers."
+        }
+      ]
+    }
+  ],
+  "typography": [
+    {
+      "name": "Page title",
+      "sample": "Pull requests",
+      "family": "--ds-font-display",
+      "size": 17,
+      "weight": 650,
+      "lineHeight": 1.5,
+      "tracking": "-0.4px",
+      "usage": "Library navigation heading."
+    },
+    {
+      "name": "PR title",
+      "sample": "Deduplicate concurrent session refreshes",
+      "family": "--ds-font-sans",
+      "size": 16,
+      "weight": 570,
+      "lineHeight": 1.3,
+      "tracking": "-0.015em",
+      "usage": "Single-line PR identity; full title tooltip for deliberate ellipsis. Persistent chrome: 40px workspace tabs + 40px PR identity + 32px features = 112px. Author and branches belong in Overview."
+    },
+    {
+      "name": "Body",
+      "sample": "A failed refresh needs cleanup too.",
+      "family": "--ds-font-sans",
+      "size": 13,
+      "weight": 400,
+      "lineHeight": 1.8,
+      "tracking": "0",
+      "usage": "Descriptions and overview."
+    },
+    {
+      "name": "Conversation",
+      "sample": "Why clear inFlight in finally?",
+      "family": "--ds-font-sans",
+      "size": 12,
+      "weight": 400,
+      "lineHeight": 1.85,
+      "tracking": "0",
+      "usage": "Dense but spacious conversation reading in both inline and panel views."
+    },
+    {
+      "name": "Label",
+      "sample": "Semantic review",
+      "family": "--ds-font-sans",
+      "size": 12,
+      "weight": 550,
+      "lineHeight": 1.5,
+      "tracking": "0",
+      "usage": "Compact desktop controls."
+    },
+    {
+      "name": "File heading",
+      "sample": "src/auth/refresh.ts",
+      "family": "--ds-font-mono",
+      "size": 11,
+      "weight": 400,
+      "lineHeight": 1.5,
+      "tracking": "0",
+      "usage": "Full path in a 32px pinned file header with change totals."
+    },
+    {
+      "name": "Source",
+      "sample": "if (inFlight) return inFlight;",
+      "family": "--ds-font-mono",
+      "size": 12,
+      "weight": 400,
+      "lineHeight": 2.25,
+      "tracking": "0",
+      "usage": "27px source rows; literal operators, ligatures disabled."
+    },
+    {
+      "name": "Metadata",
+      "sample": "src/auth/refresh.ts · L25–27",
+      "family": "--ds-font-mono",
+      "size": 10,
+      "weight": 400,
+      "lineHeight": 1.5,
+      "tracking": "0",
+      "usage": "Paths, anchors and revisions."
+    }
+  ],
+  "spacing": [
+    { "token": "--ds-space-1", "name": "4", "usage": "Fine alignment" },
+    { "token": "--ds-space-2", "name": "8", "usage": "Related controls" },
+    { "token": "--ds-space-3", "name": "12", "usage": "Control padding" },
+    { "token": "--ds-space-4", "name": "16", "usage": "Panel padding" },
+    { "token": "--ds-space-6", "name": "24", "usage": "Sections" },
+    { "token": "--ds-space-8", "name": "32", "usage": "Major groups" },
+    { "token": "--ds-space-12", "name": "48", "usage": "Home top inset" }
+  ],
+  "radii": [
+    {
+      "token": "--ds-radius-sm",
+      "name": "Control",
+      "usage": "4px controls and selections"
+    },
+    {
+      "token": "--ds-radius-md",
+      "name": "Panel",
+      "usage": "6px composer and inline questions"
+    },
+    {
+      "token": "--ds-radius-lg",
+      "name": "Content block",
+      "usage": "8px standalone question and overview sections"
+    },
+    { "token": "--ds-radius-pill", "name": "Badge", "usage": "Status only" }
+  ],
+  "shadows": [
+    {
+      "token": "--ds-shadow-md",
+      "name": "Floating",
+      "usage": "Inline question popup"
+    }
+  ],
+  "requirements": {
+    "colors": [
+      "Target 4.5:1 for normal text in both modes; never communicate status by color alone. Dark selection, diff rows, syntax, focus and amber feedback require actual-screen review.",
+      "Both palettes live in tokens.css. Dark overrides are scoped under the Shelldon project's data-theme attribute and never recolor Workbench.",
+      "Use mark-light.svg on light toolbars and mark-dark.svg on charcoal with a live wordmark. Only the app icon uses the self-contained evergreen tile. The transparent vector mascots use the same colors on both appearances."
+    ],
+    "type": [
+      "Bundle DM Sans and JetBrains Mono locally with licenses.",
+      "Preserve source whitespace and allow horizontal scrolling rather than shrinking code."
+    ],
+    "foundations": [
+      "Desktop 1440 × 960; 190px tree, flexible source, 350px Conversations panel.",
+      "Prototype minimum width 1120px; mobile/touch is not designed. Compact 27–36px controls are intentional desktop exceptions, not 44px touch targets.",
+      "Edge-to-edge opaque panes with 1px separators, 40px workspace tabs and 28px status bar. Panels scroll independently.",
+      "Library: 200px filter column, 33% result list clamped to 366–510px, flexible preview. Single selection previews a PR; Return or double-click opens it."
+    ],
+    "components": [
+      "Theme: global sun/moon control switches light/dark without changing layout, fonts or PR state. The prototype starts dark unless an explicit saved preference exists; local storage remembers the choice, with in-memory fallback. Native controls use color-scheme. Existing gallery snapshots stay light for comparison; two dark representatives are explicit. Handoff sources contain both palettes; the default resolved-token palette remains light.",
+      "Icons: official Google Material Symbols Outlined, locally bundled SVGs under Apache-2.0; 14px alongside control text, 12px files/source anchors/status badges, 16px standalone close/collapse controls. PR uses merge. Decorative icons are hidden from assistive technology; icon-only controls retain explicit names. See assets/material/README.md for provenance and complete mapping.",
+      "Buttons: quiet outlined, green primary. Primary hover/press use theme-specific --ds-accent-hover/--ds-accent-pressed with matching borders and unchanged --ds-on-accent labels; never use text/ink as an action background. Disabled buttons retain their resting fill. Navigation, files, groups, choices, links and icon controls provide quiet hover feedback without erasing selected state. Toasts use paired surface/ink roles. Shared focus: rounded 1px green outline plus --ds-focus-ring soft 2px wash on keyboard-focused buttons/navigation. Fields/selectors use their green border and the same wash while focused; composer/quiz options highlight the containing surface instead of nesting rings. Focus changes do not resize controls.",
+      "Fields: accessible names, contextual placeholders without visible textarea labels, required validation, shared conversation drafts; empty search state.",
+      "Tabs: open PR workspaces are separate from PR feature navigation. Closing a tab does not close a PR. Quiz/question and semantic/group counts appear only for ready results, not before manual generation.",
+      "Conversation is the agent exchange; Inline conversation is its diff view; Conversations is the right panel. Fresh PR workspaces have zero sample conversations and a collapsed panel. Inline submission never expands it automatically; Open in panel explicitly expands/selects the same canonical conversation without closing it inline. Show inline and source markers reopen the diff view. Messages and follow-up drafts synchronize; closing a view never deletes or duplicates the conversation. Source loading/refresh and generation preserve the user's panel choice.",
+      "Generation: explicit Generate quiz / Generate semantic review buttons lead to indeterminate loading with Cancel, then ready results. The decorative 144px turtle illustrations appear only on Generate and loading cards: thoughtful for Quiz, laptop for Semantic review. Tab/PR navigation never starts agent jobs. Pending jobs/results stay scoped to the originating PR. Reopening results never reruns generation. New source revisions mark earlier results outdated and expose manual Refresh actions; cancelling refresh restores the earlier result. Prototype loading is simulated; real harness error/retry/revision integration remains future work. Automatic generation is not enabled.",
+      "Source: first Files changed entry automatically shows skeletons for a 1.4-second mock load. Compact Material Refresh control remains within the 112px chrome. A pending-commits label offers explicit refresh while retaining cached code. New mock revisions reset Understood state, preserve conversations/drafts and invalidate generated result versions without rerunning agents. Refresh without new commits preserves understanding and results. Overview exposes a clearly labeled demo new-commits trigger; the diff fixture itself stays unchanged."
+    ],
+    "screens": [
+      "The PR library and dark review are the visual references for this draft. The gallery includes the inline question draft and submitted conversation on the same selected range. Dark review shows an explicitly opened side panel. Outdated-result snapshots expose the notice and manual refresh action without requiring the prototype walkthrough.",
+      "Both side panels independently collapse to 40px rails using Material chevrons; retain drafts, selection and scroll on toggle. The diff grows into the released width. Open in panel reopens Conversations. Decorative evidence guidance is removed.",
+      "Semantic excerpts reuse Files changed headers, gutters, diff-level and selected-row Understanding controls. Marks follow the same source rows across excerpts and the full file. Full file links navigate to the continuous diff and reveal a folded target. Group-level questions are omitted; line/range questions remain.",
+      "Keep draft until visual direction, overflow exceptions and real accessibility review are approved."
+    ]
+  }
+}

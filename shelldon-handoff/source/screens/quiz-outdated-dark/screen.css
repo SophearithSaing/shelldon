@@ -1,0 +1,6 @@
+[data-screen="quiz-outdated-dark"] {
+  height: 100%;
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  font-family: var(--ds-font-sans);
+}

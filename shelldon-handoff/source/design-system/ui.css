@@ -1,0 +1,1496 @@
+@font-face {
+  font-family: Shelldon Sans;
+  src:
+    url("../assets/fonts/DMSans-Variable.ttf") format("truetype"),
+    url("../assets/fonts/DMSans-Latin-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Shelldon Mono;
+  src: url("../assets/fonts/JetBrainsMono-Variable.ttf") format("truetype");
+  font-weight: 100 800;
+  font-display: swap;
+}
+[data-design-project="shelldon"] .sh {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ds-canvas);
+  color: var(--ds-ink);
+  color-scheme: light;
+  font: 13px/1.5 var(--ds-font-sans);
+}
+[data-design-project="shelldon"] .sh[data-theme="dark"] {
+  color-scheme: dark;
+}
+[data-design-project="shelldon"] .sh * {
+  box-sizing: border-box;
+}
+[data-design-project="shelldon"] .sh :is(h1, h2, h3, p) {
+  margin: 0;
+}
+[data-design-project="shelldon"] .sh :is(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+}
+[data-design-project="shelldon"] .sh :is(input, textarea)::placeholder {
+  color: var(--ds-muted);
+  opacity: 1;
+}
+[data-design-project="shelldon"] .sh button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+[data-design-project="shelldon"] .sh button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+[data-design-project="shelldon"] .sh :is(button, a, input, textarea, select) {
+  border-radius: var(--ds-radius-sm);
+}
+[data-design-project="shelldon"] .sh .topbar {
+  height: var(--ds-workspace-bar-height);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 12px;
+  background: var(--ds-surface);
+  border-bottom: 1px solid var(--ds-border);
+}
+[data-design-project="shelldon"] .sh .brand {
+  width: 172px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  flex-shrink: 0;
+}
+[data-design-project="shelldon"] .sh .brand img {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+[data-design-project="shelldon"] .sh .brand-wordmark {
+  color: var(--ds-ink);
+  font: 720 17px/1 var(--ds-font-display);
+  letter-spacing: -0.04em;
+}
+[data-design-project="shelldon"] .sh .theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--ds-muted);
+  flex-shrink: 0;
+}
+[data-design-project="shelldon"] .sh .theme-toggle:enabled:hover {
+  color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+}
+[data-design-project="shelldon"] .sh .workspace-tabs {
+  display: flex;
+  gap: 0;
+  align-self: stretch;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+[data-design-project="shelldon"] .sh .workspace-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  flex: none;
+  padding: 0 12px;
+  border-top: 2px solid transparent;
+  border-inline: 1px solid var(--ds-border);
+  margin-right: -1px;
+  color: var(--ds-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+[data-design-project="shelldon"] .sh .workspace-tab.active {
+  background: var(--ds-paper);
+  color: var(--ds-accent);
+  border-top-color: var(--ds-accent);
+  font-weight: 600;
+}
+[data-design-project="shelldon"] .sh .workspace-tab button {
+  padding: 0 2px;
+  color: inherit;
+}
+[data-design-project="shelldon"] .sh .workspace-tab .close-tab {
+  width: 24px;
+  height: 28px;
+  font-size: 17px;
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .agent-indicator {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+[data-design-project="shelldon"] .sh .agent-indicator .material-icon {
+  width: 7px;
+  height: 7px;
+  color: var(--ds-success);
+}
+[data-design-project="shelldon"] .sh .avatar {
+  display: inline-grid;
+  place-items: center;
+  height: 28px;
+  width: 28px;
+  border-radius: 50%;
+  background: var(--ds-surface);
+  color: var(--ds-accent);
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+[data-design-project="shelldon"] .sh .muted {
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .mono {
+  font-family: var(--ds-font-mono);
+  font-size: 11px;
+}
+[data-design-project="shelldon"] .sh .eyebrow {
+  font-size: 10px;
+  letter-spacing: 1.3px;
+  font-weight: 650;
+  color: var(--ds-muted);
+  text-transform: uppercase;
+}
+[data-design-project="shelldon"] .sh .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-paper);
+  border-radius: var(--ds-radius-sm);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+[data-design-project="shelldon"] .sh .btn:enabled:hover {
+  background: var(--ds-surface);
+  border-color: var(--ds-border-strong);
+}
+[data-design-project="shelldon"] .sh .btn:enabled:active {
+  background: var(--ds-selected);
+}
+[data-design-project="shelldon"] .sh .btn.primary {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+[data-design-project="shelldon"] .sh .btn.primary:enabled:hover {
+  background: var(--ds-accent-hover);
+  border-color: var(--ds-accent-hover);
+}
+[data-design-project="shelldon"] .sh .btn.primary:enabled:active {
+  background: var(--ds-accent-pressed);
+  border-color: var(--ds-accent-pressed);
+}
+[data-design-project="shelldon"] .sh .link {
+  color: var(--ds-accent);
+  padding: 4px 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+[data-design-project="shelldon"] .sh .badge {
+  border-radius: var(--ds-radius-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
+  font-size: 11px;
+  padding: 3px 9px;
+  font-weight: 550;
+}
+[data-design-project="shelldon"] .sh .badge.neutral {
+  background: var(--ds-surface);
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .badge.amber {
+  color: var(--ds-warning);
+  background: var(--ds-warning-soft);
+}
+[data-design-project="shelldon"] .sh .home {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  background: var(--ds-paper);
+}
+[data-design-project="shelldon"] .sh .library-nav {
+  flex: 0 0 200px;
+  background: var(--ds-canvas);
+  padding: 18px 10px;
+  border-right: 1px solid var(--ds-border);
+  overflow: auto;
+}
+[data-design-project="shelldon"] .sh .library-nav h1 {
+  margin: 0 10px 16px;
+  font-size: 17px;
+  letter-spacing: -0.4px;
+  font-weight: 650;
+}
+[data-design-project="shelldon"] .sh .library-nav h2 {
+  margin: 22px 10px 6px;
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .filter {
+  padding: 0 10px;
+  height: 34px;
+  gap: 9px;
+  margin-block: 2px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+[data-design-project="shelldon"] .sh .filter.active {
+  background: var(--ds-navigation);
+  color: var(--ds-accent);
+  font-weight: 600;
+}
+[data-design-project="shelldon"] .sh .count {
+  margin-left: 6px;
+  color: var(--ds-muted);
+  font-size: 11px;
+}
+[data-design-project="shelldon"] .sh .filter .count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+[data-design-project="shelldon"] .sh .pr-list {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 33%;
+  min-width: 366px;
+  max-width: 510px;
+  border-right: 1px solid var(--ds-border);
+}
+[data-design-project="shelldon"] .sh .search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 9px;
+  height: 32px;
+  flex-shrink: 0;
+  margin: 13px 16px;
+  background: var(--ds-canvas);
+  color: var(--ds-muted);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+}
+[data-design-project="shelldon"] .sh .search-box:focus-within {
+  border-color: var(--ds-accent);
+  box-shadow: var(--ds-focus-ring);
+}
+[data-design-project="shelldon"] .sh .search-box .search {
+  border: none;
+  background: transparent;
+  color: var(--ds-ink);
+  outline: none;
+  box-shadow: none;
+  flex: 1;
+  font-size: 12px;
+}
+[data-design-project="shelldon"] .sh #pr-results {
+  overflow: auto;
+}
+[data-design-project="shelldon"] .sh .list-head {
+  padding: 6px 18px;
+  display: flex;
+  justify-content: space-between;
+  border-block: 1px solid var(--ds-border);
+  font-size: 11px;
+  color: var(--ds-muted);
+  background: var(--ds-canvas);
+}
+[data-design-project="shelldon"] .sh .pr-row {
+  width: 100%;
+  text-align: left;
+  display: block;
+  height: 96px;
+  padding: 0 18px 0 15px;
+  border-bottom: 1px solid var(--ds-border);
+  border-left: 3px solid transparent;
+  border-radius: 0;
+}
+[data-design-project="shelldon"] .sh .pr-row.active {
+  background: var(--ds-navigation);
+  border-left-color: var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .pr-row:not(.active):hover,
+[data-design-project="shelldon"] .sh .preview-file:hover {
+  background: var(--ds-canvas);
+}
+[data-design-project="shelldon"] .sh .pr-row .pr-meta,
+[data-design-project="shelldon"] .sh .changes,
+[data-design-project="shelldon"] .sh .inspector-head,
+[data-design-project="shelldon"] .sh .preview-byline,
+[data-design-project="shelldon"] .sh .branches,
+[data-design-project="shelldon"] .sh .check-line,
+[data-design-project="shelldon"] .sh .preview-file,
+[data-design-project="shelldon"] .sh .preview-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+[data-design-project="shelldon"] .sh .pr-row .pr-meta .material-icon,
+[data-design-project="shelldon"] .sh .check-line {
+  color: var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .pr-time,
+[data-design-project="shelldon"] .sh .changes,
+[data-design-project="shelldon"] .sh .inspector-head .btn {
+  margin-left: auto;
+}
+[data-design-project="shelldon"] .sh .inspector {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+[data-design-project="shelldon"] .sh .inspector-head {
+  padding: 0 24px;
+  height: 59px;
+  border-bottom: 1px solid var(--ds-border);
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .preview-body {
+  padding: 24px;
+  max-width: 940px;
+}
+[data-design-project="shelldon"] .sh .preview-body h2 {
+  font-size: 21px;
+  font-weight: 620;
+  letter-spacing: -0.55px;
+}
+[data-design-project="shelldon"] .sh .preview-byline,
+[data-design-project="shelldon"] .sh .branches {
+  margin-top: 12px;
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+[data-design-project="shelldon"] .sh .branches .mono {
+  padding: 2px 6px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface);
+}
+[data-design-project="shelldon"] .sh .preview-body p {
+  margin: 18px 0;
+  line-height: 1.7;
+}
+[data-design-project="shelldon"] .sh .preview-section {
+  margin-top: 24px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ds-border);
+  justify-content: space-between;
+}
+[data-design-project="shelldon"] .sh .preview-file {
+  width: 100%;
+  border-radius: 0;
+  border-bottom: 1px solid var(--ds-border);
+  height: 36px;
+  padding: 0 6px;
+}
+[data-design-project="shelldon"] .sh .sample-diff {
+  overflow-x: auto;
+  padding-block: 6px;
+}
+[data-design-project="shelldon"] .sh .material-icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+[data-design-project="shelldon"] .sh .file > .material-icon {
+  width: 12px;
+  height: 12px;
+}
+[data-design-project="shelldon"] .sh .file-status .material-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .anchor .material-icon {
+  width: 12px;
+  height: 12px;
+}
+[data-design-project="shelldon"] .sh .badge .material-icon {
+  width: 12px;
+  height: 12px;
+}
+[data-design-project="shelldon"]
+  .sh
+  :is(.close-tab, .panel-toggle, [aria-label="Close inline conversation"])
+  .material-icon {
+  width: 16px;
+  height: 16px;
+}
+[data-design-project="shelldon"] .sh .pr-title {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin-block: 5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+[data-design-project="shelldon"] .sh .pr-meta {
+  color: var(--ds-muted);
+  font-size: 11px;
+}
+[data-design-project="shelldon"] .sh .added {
+  color: var(--ds-success);
+}
+[data-design-project="shelldon"] .sh .removed {
+  color: var(--ds-error);
+}
+[data-design-project="shelldon"] .sh .status-line {
+  display: flex;
+  flex: 0 0 28px;
+  align-items: center;
+  gap: 18px;
+  padding: 0 14px;
+  background: var(--ds-surface);
+  border-top: 1px solid var(--ds-border);
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .status-line span,
+[data-design-project="shelldon"] .sh kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+[data-design-project="shelldon"] .sh kbd {
+  justify-content: center;
+  border-radius: 3px;
+  min-width: 17px;
+  height: 17px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-paper);
+  font: 11px var(--ds-font-mono);
+}
+[data-design-project="shelldon"] .sh .status-end {
+  margin-left: auto;
+}
+[data-design-project="shelldon"] .sh .pr-header {
+  padding: 0 20px;
+  flex-shrink: 0;
+  background: var(--ds-paper);
+}
+[data-design-project="shelldon"] .sh .breadcrumb {
+  color: var(--ds-muted);
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+[data-design-project="shelldon"] .sh .title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--ds-pr-context-height);
+}
+[data-design-project="shelldon"] .sh .title-row h1 {
+  font-size: 16px;
+  letter-spacing: -0.25px;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-design-project="shelldon"] .sh .title-row .breadcrumb {
+  flex-shrink: 0;
+}
+[data-design-project="shelldon"] .sh .pr-nav {
+  display: flex;
+  gap: 24px;
+  height: var(--ds-feature-nav-height);
+}
+[data-design-project="shelldon"] .sh .pr-nav button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 6px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+[data-design-project="shelldon"] .sh .pr-nav button.active {
+  color: var(--ds-accent);
+  border-color: var(--ds-accent);
+  font-weight: 650;
+}
+[data-design-project="shelldon"] .sh .source-controls {
+  flex-shrink: 0;
+}
+[data-design-project="shelldon"] .sh .source-controls .btn {
+  min-height: 26px;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+[data-design-project="shelldon"] .sh .source-controls .new-commits {
+  color: var(--ds-accent);
+  border-color: var(--ds-border-strong);
+  background: var(--ds-accent-soft);
+}
+[data-design-project="shelldon"] .sh .review-layout {
+  --ds-tree-panel-width: 190px;
+  --ds-thread-panel-width: 350px;
+}
+[data-design-project="shelldon"] .sh :is(.review-layout, .semantic-layout) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--ds-border);
+}
+[data-design-project="shelldon"] .sh .file-tree {
+  flex: 0 0 var(--ds-tree-panel-width);
+  padding: 0 8px;
+  overflow: auto;
+  border-right: 1px solid var(--ds-border);
+}
+[data-design-project="shelldon"] .sh .file-tree > .panel-heading {
+  height: 40px;
+  padding-left: 6px;
+  margin-bottom: 0;
+}
+[data-design-project="shelldon"] .sh .panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+[data-design-project="shelldon"] .sh .tree-branch {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-design-project="shelldon"] .sh .tree-branch .tree-branch {
+  margin-inline-start: 10px;
+  padding-inline-start: 5px;
+  border-inline-start: 1px solid var(--ds-border);
+}
+[data-design-project="shelldon"] .sh .tree-folder,
+[data-design-project="shelldon"] .sh .file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 27px;
+  padding: 4px 5px;
+}
+[data-design-project="shelldon"] .sh .tree-folder {
+  font-size: 11px;
+  color: var(--ds-muted);
+  font-weight: 550;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--ds-radius-sm);
+}
+[data-design-project="shelldon"] .sh .tree-folder::-webkit-details-marker {
+  display: none;
+}
+[data-design-project="shelldon"] .sh .tree-folder:hover {
+  color: var(--ds-ink);
+}
+[data-design-project="shelldon"] .sh .tree-folder .material-icon {
+  width: 12px;
+  height: 12px;
+}
+[data-design-project="shelldon"]
+  .sh
+  .tree-disclosure:not([open])
+  > .tree-folder
+  > .folder-chevron {
+  transform: rotate(-90deg);
+}
+[data-design-project="shelldon"]
+  .sh
+  .tree-disclosure:not([open])
+  > .tree-folder
+  > .folder-open,
+[data-design-project="shelldon"]
+  .sh
+  .tree-disclosure[open]
+  > .tree-folder
+  > .folder-closed {
+  display: none;
+}
+[data-design-project="shelldon"] .sh .tree-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-design-project="shelldon"] .sh .file {
+  width: 100%;
+  text-align: left;
+  font: 10px/1.5 var(--ds-font-mono);
+  border-radius: var(--ds-radius-sm);
+  margin: 2px 0;
+}
+[data-design-project="shelldon"] .sh .file.active {
+  color: var(--ds-accent);
+  background: var(--ds-navigation);
+}
+[data-design-project="shelldon"] .sh .file .file-status {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--ds-success);
+  font-size: 9px;
+}
+[data-design-project="shelldon"] .sh .tree-note {
+  padding: 20px 8px;
+  border-top: 1px solid var(--ds-border);
+  margin-top: 24px;
+  color: var(--ds-muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+[data-design-project="shelldon"] .sh .diff-pane {
+  flex: 1;
+  min-width: 0;
+  background: var(--ds-paper);
+  overflow: auto;
+  position: relative;
+}
+[data-design-project="shelldon"] .sh .diff-toolbar {
+  position: sticky;
+  top: 0;
+  background: var(--ds-paper);
+  z-index: 1;
+  height: 51px;
+  border-bottom: 1px solid var(--ds-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  gap: 12px;
+}
+[data-design-project="shelldon"] .sh .diff-toolbar .btn {
+  min-height: 27px;
+  padding: 3px 8px;
+  font-size: 10px;
+}
+[data-design-project="shelldon"] .sh .file-loading-pane {
+  background: var(--ds-surface);
+}
+[data-design-project="shelldon"] .sh .file-diff {
+  background: var(--ds-paper);
+}
+[data-design-project="shelldon"] .sh .diff-pane > .file-diff:not(:first-child) {
+  border-top: 1px solid var(--ds-border-strong);
+}
+[data-design-project="shelldon"] .sh .file-diff > .diff-toolbar {
+  height: 32px;
+  padding-inline: 12px;
+  background: var(--ds-surface);
+  justify-content: flex-start;
+  gap: 8px;
+}
+[data-design-project="shelldon"] .sh .file-source-link {
+  margin-left: auto;
+}
+[data-design-project="shelldon"] .sh .range-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+[data-design-project="shelldon"] .sh .file-source-link {
+  font-size: 10px;
+  white-space: nowrap;
+}
+[data-design-project="shelldon"] .sh .file-source-link .material-icon {
+  width: 12px;
+  height: 12px;
+}
+[data-design-project="shelldon"] .sh .understood-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  color: var(--ds-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+[data-design-project="shelldon"] .sh .understood-toggle .material-icon {
+  width: 12px;
+  height: 12px;
+}
+[data-design-project="shelldon"] .sh .understood-toggle:enabled:hover {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-paper);
+  color: var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .understood-toggle.is-understood {
+  color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+}
+[data-design-project="shelldon"] .sh .understanding-summary {
+  padding: 5px 6px 12px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--ds-border);
+}
+[data-design-project="shelldon"] .sh .understanding-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .understanding-heading strong {
+  font-size: 12px;
+  color: var(--ds-ink);
+  font-weight: 600;
+}
+[data-design-project="shelldon"] .sh .understanding-meter {
+  display: block;
+  width: 100%;
+  height: 3px;
+  margin: 7px 0 5px;
+  appearance: none;
+  border: 0;
+  background: var(--ds-border);
+}
+[data-design-project="shelldon"]
+  .sh
+  .understanding-meter::-webkit-progress-bar {
+  background: var(--ds-border);
+}
+[data-design-project="shelldon"]
+  .sh
+  .understanding-meter::-webkit-progress-value {
+  background: var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .understanding-meter::-moz-progress-bar {
+  background: var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .understanding-caption {
+  font-size: 10px;
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .rail-understanding {
+  font-size: 10px;
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .hunk-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  padding: 4px 12px 4px 18px;
+  background: var(--ds-canvas);
+  border-bottom: 1px solid var(--ds-border);
+  color: var(--ds-muted);
+  font: 10px/1.5 var(--ds-font-mono);
+}
+[data-design-project="shelldon"] .sh .diff-hunk + .diff-hunk {
+  border-top: 1px solid var(--ds-border);
+}
+[data-design-project="shelldon"] .sh .understood-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 29px;
+  margin: 3px 12px;
+  padding: 4px 10px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface);
+  color: var(--ds-muted);
+  cursor: pointer;
+  font: 11px/1.5 var(--ds-font-sans);
+}
+[data-design-project="shelldon"] .sh .understood-fold > summary:hover {
+  border-color: var(--ds-border-strong);
+  color: var(--ds-ink);
+}
+[data-design-project="shelldon"] .sh .understood-fold > summary:focus-visible {
+  outline: var(--ds-focus-outline-width) solid var(--ds-accent);
+  box-shadow: var(--ds-focus-ring);
+}
+[data-design-project="shelldon"]
+  .sh
+  .understood-fold:not([open])
+  .material-icon {
+  transform: rotate(-90deg);
+}
+[data-design-project="shelldon"]
+  .sh
+  .understood-fold
+  :is(.fold-show, .fold-hide) {
+  margin-inline-start: auto;
+  color: var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .understood-fold:not([open]) .fold-hide,
+[data-design-project="shelldon"] .sh .understood-fold[open] .fold-show {
+  display: none;
+}
+[data-design-project="shelldon"] .sh .code-lines {
+  padding: 9px 0 15px;
+  overflow-x: auto;
+}
+[data-design-project="shelldon"] .sh .code-line {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  height: 27px;
+  font: 12px/27px var(--ds-font-mono);
+  font-variant-ligatures: none;
+  user-select: none;
+}
+[data-design-project="shelldon"] .sh .code-line.add {
+  background: var(--ds-diff-add);
+}
+[data-design-project="shelldon"] .sh .code-line.del {
+  background: var(--ds-diff-del);
+}
+[data-design-project="shelldon"] .sh .code-line.selected {
+  background: var(--ds-selected);
+  box-shadow: inset 3px 0 var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .line-number {
+  flex: 0 0 37px;
+  text-align: right;
+  padding: 0 10px 0 0;
+  border-radius: 0;
+  font: 11px/27px var(--ds-font-mono);
+  color: var(--ds-muted);
+  cursor: pointer;
+}
+[data-design-project="shelldon"] .sh .line-sign {
+  flex: 0 0 22px;
+  text-align: center;
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"]
+  .sh
+  .code-line.add
+  :is(.line-number, .line-sign) {
+  background: var(--ds-diff-add-gutter);
+  color: var(--ds-success);
+}
+[data-design-project="shelldon"]
+  .sh
+  .code-line.del
+  :is(.line-number, .line-sign) {
+  background: var(--ds-diff-del-gutter);
+  color: var(--ds-error);
+}
+[data-design-project="shelldon"] .sh .code-line:is(.add, .del) .line-sign {
+  font-weight: 700;
+}
+[data-design-project="shelldon"]
+  .sh
+  .code-line.selected
+  :is(.line-number, .line-sign) {
+  background: transparent;
+}
+[data-design-project="shelldon"] .sh .code-line.selected .line-number {
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .code-line .line-number:hover {
+  color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+}
+[data-design-project="shelldon"] .sh .code-line code {
+  white-space: pre;
+  padding-inline: var(--ds-space-2) 20px;
+  font: inherit;
+}
+[data-design-project="shelldon"] .sh .syntax-key {
+  color: var(--ds-syntax-key);
+}
+[data-design-project="shelldon"] .sh .syntax-str {
+  color: var(--ds-syntax-str);
+}
+[data-design-project="shelldon"] .sh .diff-hint {
+  padding: 16px 20px;
+  color: var(--ds-muted);
+  font-size: 10px;
+}
+[data-design-project="shelldon"] .sh .thread-panel {
+  flex: 0 0 var(--ds-thread-panel-width);
+  border-left: 1px solid var(--ds-border);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+[data-design-project="shelldon"] .sh .thread-header {
+  padding: 6px 12px 12px;
+  border-bottom: 1px solid var(--ds-border);
+}
+[data-design-project="shelldon"] .sh .thread-header .panel-heading {
+  margin-bottom: 9px;
+}
+[data-design-project="shelldon"] .sh .thread-select {
+  width: 100%;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-paper);
+  font-size: 11px;
+  padding: 7px 9px;
+  border-radius: var(--ds-radius-sm);
+}
+[data-design-project="shelldon"] .sh .messages {
+  overflow: auto;
+  flex: 1;
+  padding: 16px;
+}
+[data-design-project="shelldon"] .sh .anchor {
+  display: inline-block;
+  padding: 4px 7px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
+  font: 10px/1.5 var(--ds-font-mono);
+  border-radius: 4px;
+}
+[data-design-project="shelldon"] .sh .message {
+  margin: 17px 0 23px;
+}
+[data-design-project="shelldon"] .sh .thread-panel .message {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--ds-border);
+  margin: 6px 0;
+}
+[data-design-project="shelldon"] .sh .message-author {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+[data-design-project="shelldon"] .sh .message-author .avatar {
+  width: 23px;
+  height: 23px;
+  font-size: 9px;
+}
+[data-design-project="shelldon"] .sh .message p {
+  line-height: 1.85;
+  font-size: 12px;
+  margin: 8px 0;
+}
+[data-design-project="shelldon"] .sh .message code {
+  font: 10px/1.6 var(--ds-font-mono);
+  background: var(--ds-surface);
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+[data-design-project="shelldon"] .sh .thread-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+[data-design-project="shelldon"] .sh .thread-footer {
+  padding: 14px 16px;
+  border-top: 1px solid var(--ds-border);
+}
+[data-design-project="shelldon"] .sh .composer {
+  background: var(--ds-paper);
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--ds-radius-md);
+  padding: 10px;
+}
+[data-design-project="shelldon"] .sh textarea {
+  border: 0;
+  resize: none;
+  width: 100%;
+  min-height: 65px;
+  background: transparent;
+  font-size: 12px;
+  line-height: 1.6;
+}
+[data-design-project="shelldon"] .sh .composer-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+[data-design-project="shelldon"] .sh .composer-submit-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+[data-design-project="shelldon"] .sh .composer-actions .muted {
+  font-size: 10px;
+}
+[data-design-project="shelldon"] .sh .demo-note {
+  color: var(--ds-muted);
+  font-size: 9px;
+  margin-top: 8px;
+  text-align: center;
+}
+[data-design-project="shelldon"] .sh .inline-question {
+  /* Start at the source column, after both line numbers, sign and code inset. */
+  margin: 12px 18px 12px 104px;
+  width: max(50%, 360px);
+  max-width: calc(100% - 122px);
+  padding: 12px;
+  overflow-wrap: anywhere;
+  background: var(--ds-paper);
+  border: 1px solid var(--ds-accent);
+  border-radius: var(--ds-radius-md);
+  box-shadow: var(--ds-shadow-md);
+}
+[data-design-project="shelldon"] .sh .inline-question .message {
+  margin-bottom: 12px;
+}
+[data-design-project="shelldon"] .sh .inline-question .panel-heading {
+  margin-bottom: 8px;
+}
+[data-design-project="shelldon"] .sh .inline-question textarea {
+  display: block;
+  min-height: 68px;
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--ds-radius-sm);
+}
+[data-design-project="shelldon"] .sh .inline-question textarea:focus {
+  outline: none;
+  border-color: var(--ds-accent);
+  box-shadow: var(--ds-focus-ring);
+}
+[data-design-project="shelldon"] .sh .composer:focus-within {
+  border-color: var(--ds-accent);
+  box-shadow: var(--ds-focus-ring);
+}
+[data-design-project="shelldon"] .sh .content-page {
+  padding: 36px 40px;
+  overflow: auto;
+  flex: 1;
+}
+[data-design-project="shelldon"] .sh .content-page h2 {
+  font-size: 23px;
+  font-weight: 550;
+  letter-spacing: -0.5px;
+}
+[data-design-project="shelldon"] .sh .page-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+[data-design-project="shelldon"] .sh .page-top p {
+  color: var(--ds-muted);
+  margin-top: 7px;
+  font-size: 12px;
+}
+[data-design-project="shelldon"] .sh .overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 24px;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+[data-design-project="shelldon"] .sh .card {
+  padding: 25px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-paper);
+  border-radius: var(--ds-radius-lg);
+}
+[data-design-project="shelldon"] .sh .card h3 {
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+[data-design-project="shelldon"] .sh .card p {
+  margin: 10px 0;
+  font-size: 13px;
+  line-height: 1.8;
+}
+[data-design-project="shelldon"] .sh .card ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  line-height: 2.1;
+}
+[data-design-project="shelldon"] .sh .timeline {
+  margin-top: 22px;
+  border-left: 1px solid var(--ds-border);
+  padding-left: 20px;
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+[data-design-project="shelldon"] .sh .quiz-wrap {
+  max-width: 730px;
+  margin: 0 auto;
+}
+[data-design-project="shelldon"] .sh .quiz-progress {
+  display: flex;
+  gap: 5px;
+  margin: 24px 0;
+}
+[data-design-project="shelldon"] .sh .quiz-progress span {
+  height: 3px;
+  flex: 1;
+  background: var(--ds-border);
+  border-radius: 2px;
+}
+[data-design-project="shelldon"] .sh .quiz-progress span.done {
+  background: var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .quiz-title {
+  font-size: 20px;
+  font-weight: 550;
+  margin: 15px 0 24px;
+}
+[data-design-project="shelldon"] .sh .option {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  margin: 10px 0;
+  cursor: pointer;
+}
+[data-design-project="shelldon"] .sh .option:has(input:checked) {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+}
+[data-design-project="shelldon"] .sh .option input {
+  accent-color: var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .feedback {
+  padding: 14px;
+  background: var(--ds-accent-soft);
+  border-radius: var(--ds-radius-sm);
+  margin: 20px 0;
+  font-size: 12px;
+  line-height: 1.8;
+}
+[data-design-project="shelldon"] .sh .semantic-layout {
+  --ds-tree-panel-width: 235px;
+  --ds-thread-panel-width: 320px;
+}
+[data-design-project="shelldon"] .sh .group {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 9px 8px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-sm);
+  margin: 4px 0;
+}
+[data-design-project="shelldon"] .sh .group.active {
+  background: var(--ds-paper);
+  border-color: var(--ds-border);
+  box-shadow: inset 3px 0 var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .group strong {
+  display: block;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-design-project="shelldon"] .sh .group small {
+  grid-column: 2;
+  color: var(--ds-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+[data-design-project="shelldon"] .sh .semantic-explanation {
+  padding: 20px;
+  background: var(--ds-surface);
+}
+[data-design-project="shelldon"] .sh .semantic-explanation h2 {
+  font-size: 18px;
+  font-weight: 550;
+  margin-bottom: 6px;
+}
+[data-design-project="shelldon"] .sh .semantic-explanation p {
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+[data-design-project="shelldon"] .sh .empty {
+  padding: 45px 24px;
+  text-align: center;
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  border: 1px solid var(--ds-border-strong);
+  box-shadow: var(--ds-shadow-md);
+  padding: 10px 18px;
+  border-radius: var(--ds-radius-sm);
+  z-index: 10;
+}
+[data-design-project="shelldon"] .sh .tree-collapsed {
+  --ds-tree-panel-width: var(--ds-panel-rail-width);
+}
+[data-design-project="shelldon"] .sh .thread-collapsed {
+  --ds-thread-panel-width: var(--ds-panel-rail-width);
+}
+[data-design-project="shelldon"] .sh .panel-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  flex-shrink: 0;
+  color: var(--ds-muted);
+  border-radius: var(--ds-radius-sm);
+}
+[data-design-project="shelldon"] .sh .panel-toggle:enabled:hover {
+  color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+}
+[data-design-project="shelldon"] .sh .points-left .material-icon {
+  transform: rotate(90deg);
+}
+[data-design-project="shelldon"] .sh .points-right .material-icon {
+  transform: rotate(-90deg);
+}
+[data-design-project="shelldon"] .sh .collapsed-rail {
+  padding: 12px 5px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+[data-design-project="shelldon"] .sh .conversation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+[data-design-project="shelldon"] .sh .conversation-actions .link {
+  font-size: 11px;
+}
+[data-design-project="shelldon"] .sh .conversation-marker {
+  padding: 5px 18px 5px 96px;
+  border-block: 1px solid var(--ds-border);
+  background: var(--ds-canvas);
+}
+[data-design-project="shelldon"] .sh .generation-page {
+  display: grid;
+  place-items: start center;
+  padding-top: 64px;
+}
+[data-design-project="shelldon"] .sh .generation-card {
+  width: 440px;
+  max-width: 100%;
+  padding: 26px;
+  text-align: center;
+}
+[data-design-project="shelldon"] .sh .generation-mascot {
+  display: block;
+  width: 144px;
+  height: 144px;
+  object-fit: contain;
+  margin: 24px auto;
+}
+[data-design-project="shelldon"] .sh .generation-copy {
+  min-width: 0;
+}
+[data-design-project="shelldon"] .sh .generation-card h2 {
+  font-size: 22px;
+  margin: 0 0 8px;
+}
+[data-design-project="shelldon"] .sh .generation-copy > p.muted {
+  font-size: 12px;
+}
+[data-design-project="shelldon"] .sh .generation-card .demo-note {
+  margin-top: 12px;
+  text-align: center;
+}
+[data-design-project="shelldon"] .sh .generation-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .generation-status progress {
+  width: 180px;
+  height: 4px;
+  accent-color: var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .file-loading-status {
+  padding: 18px;
+  border-bottom: 1px solid var(--ds-border);
+  font-size: 12px;
+}
+[data-design-project="shelldon"] .sh .file-loading-status span {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--ds-muted);
+}
+[data-design-project="shelldon"] .sh .file-loading-status progress {
+  display: block;
+  width: 160px;
+  height: 4px;
+  margin-top: 12px;
+  accent-color: var(--ds-accent);
+}
+[data-design-project="shelldon"] .sh .loading-tree {
+  display: grid;
+  gap: 16px;
+  padding: 10px 6px;
+}
+[data-design-project="shelldon"] .sh .loading-tree span {
+  height: 10px;
+  background: var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+}
+[data-design-project="shelldon"] .sh .loading-tree span:nth-child(even) {
+  width: 75%;
+}
+[data-design-project="shelldon"] .sh .diff-skeleton {
+  margin: 16px;
+  padding-bottom: 16px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-paper);
+}
+[data-design-project="shelldon"] .sh .skeleton-file-header {
+  height: 32px;
+  border-bottom: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+}
+[data-design-project="shelldon"] .sh .skeleton-code-line {
+  height: 10px;
+  width: 65%;
+  margin: 17px 24px;
+  background: var(--ds-surface);
+}
+[data-design-project="shelldon"] .sh .skeleton-code-line:nth-child(3n) {
+  width: 45%;
+}
+[data-design-project="shelldon"] .sh .skeleton-code-line:nth-child(4n) {
+  width: 75%;
+}
+[data-design-project="shelldon"] .sh .outdated-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding: 5px 16px;
+  background: var(--ds-warning-soft);
+  color: var(--ds-warning);
+  border-bottom: 1px solid var(--ds-border);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+[data-design-project="shelldon"] .sh .outdated-notice .btn {
+  min-height: 26px;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+/* Quiet hover feedback must not erase selected state or affect disabled controls. */
+[data-design-project="shelldon"]
+  .sh
+  :is(.workspace-tab, .filter, .file, .group):not(.active):not(
+    :disabled
+  ):hover {
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+}
+[data-design-project="shelldon"] .sh .workspace-tab.active:hover {
+  background: var(--ds-selected);
+}
+[data-design-project="shelldon"] .sh .group.active:hover {
+  border-color: var(--ds-border-strong);
+}
+[data-design-project="shelldon"] .sh .pr-nav button:enabled:not(.active):hover {
+  color: var(--ds-ink);
+  border-color: var(--ds-border-strong);
+}
+[data-design-project="shelldon"]
+  .sh
+  :is(.close-tab, [aria-label="Close inline conversation"]):enabled:hover {
+  background: var(--ds-selected);
+  color: var(--ds-ink);
+}
+[data-design-project="shelldon"] .sh .link:not(:disabled):hover {
+  color: var(--ds-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+[data-design-project="shelldon"] .sh .option:not(:has(input:disabled)):hover {
+  border-color: var(--ds-border-strong);
+  background: var(--ds-surface);
+}
+[data-design-project="shelldon"] .sh .option:has(input:checked):hover {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+}
+[data-design-project="shelldon"]
+  .sh
+  .understood-toggle.is-understood:enabled:hover {
+  border-color: var(--ds-accent);
+  background: var(--ds-selected);
+}
+[data-design-project="shelldon"]
+  .sh
+  :is(button, a, input, textarea, select):focus-visible,
+[data-design-project="shelldon"] .sh .group:focus-visible,
+[data-design-project="shelldon"] .sh .tree-folder:focus-visible {
+  outline: var(--ds-focus-outline-width) solid var(--ds-accent);
+  outline-offset: 0;
+  box-shadow: var(--ds-focus-ring);
+}
+[data-design-project="shelldon"] .sh :is(input, select, textarea):focus {
+  outline: none;
+  border-color: var(--ds-accent);
+  box-shadow: var(--ds-focus-ring);
+}
+[data-design-project="shelldon"] .sh .option:has(input:focus-visible) {
+  outline: var(--ds-focus-outline-width) solid var(--ds-accent);
+  outline-offset: 0;
+  border-color: var(--ds-accent);
+  box-shadow: var(--ds-focus-ring);
+}
+[data-design-project="shelldon"] .sh .option input:focus-visible,
+[data-design-project="shelldon"] .sh .composer textarea:focus {
+  outline: none;
+  box-shadow: none;
+}
+[data-design-project="shelldon"] .sh .pr-row:focus-visible {
+  outline-offset: -2px;
+}
