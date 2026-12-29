@@ -30,6 +30,13 @@ fn main() {
         }
         return;
     }
+    if args
+        .peek()
+        .is_some_and(|arg| arg == "--version" || arg == "-V")
+    {
+        println!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
+        return;
+    }
     let demo = args.any(|arg| arg == "--demo");
     gpui_platform::application()
         .with_assets(Assets)

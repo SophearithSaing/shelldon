@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Shelldon
+GenericName=Pull Request Reviewer
+Comment=Understand GitHub pull requests
+Exec=shelldon
+Icon=shelldon
+Terminal=false
+StartupWMClass=shelldon
+Categories=Development;

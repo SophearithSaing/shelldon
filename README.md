@@ -2,6 +2,18 @@
 
 Shelldon is a native Rust/GPUI app for understanding GitHub pull requests. Browse the diff, mark lines understood, ask questions about selected lines, or generate a multiple-choice quiz and semantic groups of related changes. It does not post comments, approve PRs, or merge them. The desktop build has been exercised on Linux.
 
+## Local Linux release
+
+For runtime requirements, checksum verification, and installation, see `docs/releases/0.1.0.md` in the source tree, `/usr/share/doc/shelldon/RELEASE-NOTES.md` after installing the `.deb`, or `RELEASE-NOTES.md` in the extracted tarball. The local builds target Linux x86_64; the desktop demo was tested on Zorin OS 18.2 (Ubuntu 24.04 base).
+
+To match the prepared artifacts' runtime baseline, build on amd64 Ubuntu 24.04 or Zorin OS 18.2. Newer build environments may require a newer glibc on the target. Install the build dependencies below plus `binutils`, `dpkg-dev`, and `perl`, then run `./packaging/linux/build.sh` from the repository root. It writes these files to `target/dist/`:
+
+- `shelldon_0.1.0_amd64.deb` — install with `sudo apt install ./target/dist/shelldon_0.1.0_amd64.deb`, then open **Shelldon** from the app menu or run `shelldon` in a terminal. Only the `.deb` installs the desktop launcher and icon. The installed README is at `/usr/share/doc/shelldon/README.md`.
+- `shelldon-0.1.0-linux-x86_64.tar.gz` — contains the executable, README, release notes, and license notices. Extract it and run `./shelldon` from the extracted directory. It uses host libraries.
+- `SHA256SUMS` and `RELEASE-NOTES.md` — verify the packages with `(cd target/dist && sha256sum -c SHA256SUMS)`.
+
+Run `shelldon --version` to check the installed version or `shelldon --demo` to try the offline fixtures. For the tarball, use `./shelldon` in both commands.
+
 ## Build and run
 
 Use a recent stable Rust toolchain with Cargo (tested with Rust 1.100.1). On Linux, use a Wayland or X11 desktop with working graphics drivers. On Debian/Ubuntu:
