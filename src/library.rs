@@ -4,12 +4,13 @@ use std::{
 };
 
 use gpui::{
-    Context, Div, ElementId, Entity, FocusHandle, Focusable, FontWeight, KeyBinding, Role,
-    ScrollHandle, ScrollStrategy, SharedString, Stateful, Subscription, UniformListScrollHandle,
-    Window, actions, div, point, prelude::*, px, relative, transparent_black, uniform_list,
+    AnyElement, Context, Decorations, Div, ElementId, Entity, FocusHandle, Focusable, FontWeight,
+    KeyBinding, MouseButton, Role, ScrollHandle, ScrollStrategy, SharedString, Stateful,
+    Subscription, UniformListScrollHandle, Window, actions, div, point, prelude::*, px, relative,
+    transparent_black, uniform_list,
 };
 use gpui_component::{
-    ActiveTheme,
+    ActiveTheme, TitleBar,
     input::{Input, InputEvent, InputState},
     scroll::ScrollableElement,
     tooltip::Tooltip,
@@ -650,7 +651,7 @@ impl Render for Library {
             .text_size(px(13.))
             .text_color(p.ink)
             .bg(p.paper)
-            .child(self.toolbar(p, cx))
+            .child(self.toolbar(window, p, cx))
             .map(|shell| match workspace {
                 Some(tab) => shell.child(
                     div()
@@ -670,7 +671,9 @@ impl Render for Library {
 }
 
 impl Library {
-    fn toolbar(&self, p: &'static Palette, cx: &mut Context<Self>) -> Div {
+    fn toolbar(&self, window: &Window, p: &'static Palette, cx: &mut Context<Self>) -> AnyElement {
+        let client_decorated = cfg!(target_os = "linux")
+            && matches!(window.window_decorations(), Decorations::Client { .. });
         let mode = cx.theme().mode;
         let home = self.active.is_none();
         let mut tabs = div()
@@ -685,20 +688,22 @@ impl Library {
             .overflow_x_scroll()
             .track_scroll(&self.tab_scroll);
         tabs = tabs.child(
-            tab_surface(home, p).child(
-                control("library-tab", "Pull requests", p)
-                    .role(Role::Tab)
-                    .aria_selected(home)
-                    .h_full()
-                    .px(px(14.))
-                    .gap(px(8.))
-                    .rounded(px(0.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .when(home, |tab| tab.text_color(p.accent))
-                    .child(Icon::ListAlt.render(px(15.), if home { p.accent } else { p.muted }))
-                    .child("Pull requests")
-                    .on_click(cx.listener(|this, _, window, cx| this.go_home(window, cx))),
-            ),
+            tab_surface(home, p)
+                .when(client_decorated, toolbar_controls)
+                .child(
+                    control("library-tab", "Pull requests", p)
+                        .role(Role::Tab)
+                        .aria_selected(home)
+                        .h_full()
+                        .px(px(14.))
+                        .gap(px(8.))
+                        .rounded(px(0.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .when(home, |tab| tab.text_color(p.accent))
+                        .child(Icon::ListAlt.render(px(15.), if home { p.accent } else { p.muted }))
+                        .child("Pull requests")
+                        .on_click(cx.listener(|this, _, window, cx| this.go_home(window, cx))),
+                ),
         );
         for tab in &self.tabs {
             let Some(pr) = self.prs.iter().find(|pr| pr.key == tab.key) else {
@@ -723,6 +728,7 @@ impl Library {
             let close_key = tab.key.clone();
             tabs = tabs.child(
                 tab_surface(active, p)
+                    .when(client_decorated, toolbar_controls)
                     .w(px(203.))
                     .child(
                         control(pr_id("tab", &tab.key), label, p)
@@ -771,30 +777,35 @@ impl Library {
         } else {
             (Icon::DarkMode, "Switch to dark appearance")
         };
-        div()
-            .h(WORKSPACE_BAR_HEIGHT)
-            .flex_none()
+        let toolbar = div()
             .flex()
             .items_center()
-            .bg(p.surface)
-            .border_b_1()
-            .border_color(p.border)
             .child(
-                control("library-home", "Shelldon home", p)
+                div()
                     .w(px(NAV_WIDTH))
                     .flex_none()
                     .h_full()
-                    .rounded(px(0.))
-                    .pl(px(16.))
-                    .border_r_1()
-                    .border_color(p.border)
-                    .child(theme::wordmark(mode))
-                    .on_click(cx.listener(|this, _, window, cx| this.go_home(window, cx))),
+                    .when(client_decorated, toolbar_controls)
+                    .child(
+                        control("library-home", "Shelldon home", p)
+                            .size_full()
+                            .rounded(px(0.))
+                            .pl(px(16.))
+                            .border_r_1()
+                            .border_color(p.border)
+                            .child(theme::wordmark(mode))
+                            .on_click(cx.listener(|this, _, window, cx| this.go_home(window, cx))),
+                    ),
             )
             .child(tabs.horizontal_scrollbar(&self.tab_scroll))
+            // Keep a drag target even when open tabs fill the scroll area.
+            .when(client_decorated, |row| {
+                row.child(div().w(WORKSPACE_BAR_HEIGHT).flex_none())
+            })
             .child(
                 hrow(12.)
                     .flex_none()
+                    .when(client_decorated, |row| toolbar_controls(row.h_full()))
                     .px(px(16.))
                     .child(
                         hrow(7.)
@@ -823,7 +834,28 @@ impl Library {
                             .on_click(|_, _, cx| theme::toggle(cx)),
                     )
                     .child(Icon::Person.render(px(15.), p.accent)),
-            )
+            );
+        if client_decorated {
+            // TitleBar's middle flex item has an automatic minimum width.
+            // Don't let the toolbar's intrinsic width push out its controls.
+            let toolbar = toolbar.h_full().flex_1().min_w_0().w_0();
+            TitleBar::new()
+                .h(WORKSPACE_BAR_HEIGHT)
+                .pl(px(0.))
+                .bg(p.surface)
+                .border_color(p.border)
+                .text_color(p.ink)
+                .child(toolbar)
+                .into_any_element()
+        } else {
+            toolbar
+                .h(WORKSPACE_BAR_HEIGHT)
+                .flex_none()
+                .bg(p.surface)
+                .border_b_1()
+                .border_color(p.border)
+                .into_any_element()
+        }
     }
 
     fn library_body(&self, window: &Window, p: &'static Palette, cx: &mut Context<Self>) -> Div {
@@ -1231,6 +1263,13 @@ fn control_base(id: impl Into<ElementId>, label: impl Into<SharedString>) -> Sta
         .rounded(px(4.))
         .border_1()
         .border_color(transparent_black())
+}
+
+fn toolbar_controls(area: Div) -> Div {
+    // Let child controls take focus and record the press, but don't let the
+    // title bar see it as the start of a drag or double-click.
+    area.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
 }
 
 fn primary(id: &'static str, label: &'static str, p: &'static Palette) -> Stateful<Div> {

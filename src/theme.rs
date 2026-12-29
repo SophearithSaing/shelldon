@@ -453,6 +453,8 @@ mod tests {
 
     #[test]
     fn ships_fonts_material_and_component_icons() {
+        use gpui_component::{IconName, IconNamed as _};
+
         for path in FONT_PATHS {
             let font = Assets.load(path).unwrap().unwrap();
             assert!(matches!(font, Cow::Borrowed(_)));
@@ -462,7 +464,22 @@ mod tests {
             let bytes = Assets.load(icon.path()).unwrap().unwrap();
             assert!(bytes.starts_with(b"<svg"), "{}", icon.path());
         }
-        assert!(Assets.load("icons/chevron-down.svg").unwrap().is_some());
+        for icon in [
+            IconName::ChevronDown,
+            IconName::WindowMinimize,
+            IconName::WindowMaximize,
+            IconName::WindowRestore,
+            IconName::WindowClose,
+        ] {
+            let path = icon.path();
+            assert!(
+                Assets
+                    .load(&path)
+                    .unwrap()
+                    .is_some_and(|svg| !svg.is_empty()),
+                "missing bundled icon {path}"
+            );
+        }
     }
 
     #[test]

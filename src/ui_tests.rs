@@ -121,6 +121,81 @@ fn library_renders_demo_preview_at_design_and_minimum_width(cx: &mut TestAppCont
     }
 }
 
+#[cfg(target_os = "linux")]
+#[gpui::test]
+fn library_toolbar_uses_window_controls_only_for_linux_client_decorations(cx: &mut TestAppContext) {
+    use gpui::{Decorations, Modifiers, MouseButton, Tiling, point};
+    use gpui_component::{TITLE_BAR_HEIGHT, window_paddings};
+
+    let minimum = size(px(1120.), px(720.));
+    let (_, mut cx) = open_view(cx, minimum, |window, cx| Library::new(true, window, cx));
+    let window = cx.update(|window, _| window.window_handle());
+    let client = Decorations::Client {
+        tiling: Tiling::default(),
+    };
+    let check_controls = |tree: &Value, client: bool| {
+        // GPUI's test window reports itself unmaximized; its native
+        // minimize/zoom methods are stubs. Check their accessibility actions.
+        for label in ["Minimize", "Maximize", "Restore", "Close"] {
+            let mut controls = tree["nodes"]
+                .as_object()
+                .unwrap()
+                .values()
+                .map(|node| &node["aria"])
+                .filter(|aria| aria["label"] == label);
+            let control = controls.next();
+            assert_eq!(control.is_some(), client && label != "Restore", "{label}");
+            assert!(controls.next().is_none(), "duplicate {label} control");
+            if let Some(control) = control {
+                assert_eq!(control["role"], "Button", "{label}");
+                assert!(
+                    control["on_action"]
+                        .as_array()
+                        .is_some_and(|actions| actions.iter().any(|action| action == "Click")),
+                    "{label} should support activation"
+                );
+            }
+        }
+    };
+
+    cx.simulate_window_decorations_change(window, Decorations::Server);
+    check_controls(&draw(&mut cx), false);
+    cx.simulate_window_decorations_change(window, client);
+    check_controls(&draw(&mut cx), true);
+
+    let (workspace_tab, close) = cx.update(|window, _| {
+        assert_eq!(window.viewport_size(), minimum);
+        let padding = window_paddings(window);
+        let half_button = TITLE_BAR_HEIGHT / 2.;
+        let y = padding.top + half_button;
+        (
+            // The first workspace is after the wordmark and Pull requests tab.
+            point(padding.left + px(400.), y),
+            // Close is the rightmost button in the fallback titlebar layout.
+            point(
+                window.viewport_size().width - padding.right - half_button,
+                y,
+            ),
+        )
+    });
+    // A small pointer drift must stay a tab click, not start a window drag.
+    let drift = workspace_tab + point(px(1.), px(0.));
+    cx.simulate_mouse_down(workspace_tab, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_move(drift, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_up(drift, MouseButton::Left, Modifiers::none());
+
+    let pr = demo_pr(248);
+    let tab = format!("{} #{}: {}", pr.key.repo, pr.key.number, pr.title);
+    let workspace = draw(&mut cx);
+    assert_eq!(required(&workspace, &tab)["selected"], true);
+    required(&workspace, "Overview");
+    cx.simulate_click(close, Modifiers::none());
+    assert!(
+        !cx.windows().contains(&window),
+        "Close should close the window"
+    );
+}
+
 #[gpui::test]
 fn demo_workspace_loads_files_and_shares_inline_conversation(cx: &mut TestAppContext) {
     let pr = demo_pr(248);
