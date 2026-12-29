@@ -1,5 +1,6 @@
 mod chat;
 mod diff;
+mod explore;
 mod library;
 mod study;
 pub mod theme;
@@ -17,7 +18,19 @@ use theme::Assets;
 const WINDOW_MIN_WIDTH: gpui::Pixels = px(1120.);
 
 fn main() {
-    let demo = std::env::args_os().skip(1).any(|arg| arg == "--demo");
+    let mut args = std::env::args_os().skip(1).peekable();
+    if args
+        .peek()
+        .is_some_and(|arg| arg == "--shelldon-repository-tools")
+    {
+        args.next();
+        if let Err(error) = explore::run(args) {
+            eprintln!("Could not run Shelldon repository tools: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    let demo = args.any(|arg| arg == "--demo");
     gpui_platform::application()
         .with_assets(Assets)
         .with_quit_mode(QuitMode::LastWindowClosed)

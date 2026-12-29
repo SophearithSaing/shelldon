@@ -9,6 +9,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 use std::{env, str};
 
+pub mod explore;
+
 pub fn data_dir() -> PathBuf {
     if let Some(path) = env::var_os("SHELLDON_HOME").filter(|path| !path.is_empty()) {
         return PathBuf::from(path);
@@ -57,7 +59,11 @@ fn ensure_data_dir_at(root: &Path) -> Result<PathBuf> {
             }
         }
     }
-    let info = entry(&root)?
+    private_data_dir(&root)
+}
+
+fn private_data_dir(root: &Path) -> Result<PathBuf> {
+    let info = entry(root)?
         .filter(|info| info.is_dir())
         .with_context(|| format!("Not a real Shelldon data directory: {}", root.display()))?;
     #[cfg(unix)]
@@ -651,7 +657,7 @@ impl Network<'_> {
 }
 
 #[cfg(unix)]
-fn network_child_exited(child: &mut Child) -> std::io::Result<bool> {
+pub(crate) fn network_child_exited(child: &mut Child) -> std::io::Result<bool> {
     // WNOWAIT keeps the PID reserved until we have cleaned up its process
     // group. A zero signal means waitid did not find a status to report.
     // SAFETY: siginfo_t is plain C storage; waitid initializes it on success.
@@ -1417,6 +1423,301 @@ mod tests {
                 Ok(pr.clone())
             })
         }
+    }
+
+    #[test]
+    fn exploration_reads_unchanged_source_at_the_snapshot_even_after_refresh() -> Result<()> {
+        let repo = LocalRepo::new()?;
+        fs::create_dir(repo.remote.join("nested"))?;
+        fs::write(
+            repo.remote.join("nested/-[literal].txt"),
+            "first\nneedle\nNeedle\nlast",
+        )?;
+        let first = repo.load(&repo.publish("First PR head")?)?;
+        assert!(
+            !first
+                .files
+                .iter()
+                .any(|file| file.path == "rename from.txt")
+        );
+        let open = |head: &str| explore::Source::open_at(&repo.root, &repo.key, head);
+        let source = open(&first.pr.head)?;
+        assert_eq!(source.read("rename from.txt", 1, 10)?, "1: identical\n");
+        assert_eq!(
+            source.search("identical", ".", 0, 10)?,
+            "rename from.txt:1: identical\n"
+        );
+
+        fs::write(repo.remote.join("nested/-[literal].txt"), "replaced\n")?;
+        let next = repo.load(&repo.publish("Second PR head")?)?;
+        assert_eq!(
+            open(&next.pr.head)?.read("nested/-[literal].txt", 1, 10)?,
+            "1: replaced\n"
+        );
+        let bare = repo.checkout().with_file_name("git");
+        run(
+            bare_git(&bare).args(["replace", &first.pr.head, &next.pr.head]),
+            "Install local replacement ref",
+        )?;
+        let dirty = repo.checkout().join("nested/-[literal].txt");
+        fs::write(&dirty, "local edit only\n")?;
+        fs::write(repo.checkout().join("untracked.txt"), "needle\n")?;
+
+        let reopened = open(&first.pr.head.to_ascii_uppercase())?;
+        for source in [&source, &reopened] {
+            assert!(source.list("", 0, 10)?.contains("dir\tnested\n"));
+            assert_eq!(
+                source.list("nested", 0, 10)?,
+                "file\tnested/-[literal].txt\n"
+            );
+            assert_eq!(
+                source.read("nested/-[literal].txt", 2, 10)?,
+                "2: needle\n3: Needle\n4: last\n"
+            );
+            assert_eq!(
+                source.search("needle", "nested", 0, 10)?,
+                "nested/-[literal].txt:2: needle\n"
+            );
+            assert_eq!(
+                source.search("needle", "nested/-[literal].txt", 0, 10)?,
+                "nested/-[literal].txt:2: needle\n"
+            );
+            assert!(source.read("untracked.txt", 1, 10).is_err());
+            assert!(source.read("base-only.txt", 1, 10).is_err());
+        }
+        assert_eq!(fs::read_to_string(dirty)?, "local edit only\n");
+        assert_eq!(
+            git_oid(run(
+                tree_git(&repo.checkout()).args(["rev-parse", "HEAD"]),
+                "Verify exploration left the checkout on its latest head",
+            )?)?,
+            next.pr.head
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn exploration_rejects_unsafe_arguments_and_does_not_initialize_a_repo() -> Result<()> {
+        let repo = LocalRepo::new()?;
+        fs::write(repo.remote.join("edit.txt"), "PR change\n")?;
+        let pr = repo.publish("PR head")?;
+        let open = |head: &str| explore::Source::open_at(&repo.root, &repo.key, head);
+        assert!(open(&pr.head).is_err());
+        assert!(!repo.root.exists());
+        repo.load(&pr)?;
+        let blob = git_oid(repo.git(&["rev-parse", "HEAD:edit.txt"])?)?;
+        for revision in [
+            "HEAD",
+            &pr.head[..12],
+            &format!("{}^{{commit}}", pr.head),
+            "--help",
+            &"0".repeat(40),
+            &"0".repeat(64),
+            &blob,
+        ] {
+            assert!(open(revision).is_err(), "accepted {revision}");
+        }
+        let wrong_key = PrKey {
+            repo: "../repo".into(),
+            number: 1,
+        };
+        assert!(explore::Source::open_at(&repo.root, &wrong_key, &pr.head).is_err());
+        let source = open(&pr.head)?;
+        for path in [
+            "/etc/passwd",
+            "../edit.txt",
+            "nested/../edit.txt",
+            ".git/config",
+            ".GIT",
+            "nested//edit.txt",
+            "nested\\edit.txt",
+            "nul\0",
+        ] {
+            assert!(source.list(path, 0, 10).is_err(), "listed {path:?}");
+            assert!(source.read(path, 1, 10).is_err(), "read {path:?}");
+            assert!(
+                source.search("unchanged", path, 0, 10).is_err(),
+                "searched {path:?}"
+            );
+        }
+        assert!(source.read(".", 1, 10).is_err());
+        assert!(source.list("edit.txt", 0, 10).is_err());
+        assert!(source.read("edit.txt", 0, 10).is_err());
+        assert!(source.read("edit.txt", 1, 0).is_err());
+        assert!(source.list("", 0, 0).is_err());
+        assert!(source.search("unchanged", "", 0, 0).is_err());
+        for query in ["", "a\nb", "\0", &"a".repeat(2048)] {
+            assert!(source.search(query, "", 0, 10).is_err());
+        }
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn exploration_uses_literal_git_paths_and_does_not_follow_links() -> Result<()> {
+        use std::os::unix::fs::symlink;
+
+        let repo = LocalRepo::new()?;
+        let external = repo._temp.path().join("external");
+        fs::create_dir(&external)?;
+        fs::write(external.join("secret.txt"), "external needle\n")?;
+        symlink(&external, repo.remote.join("link"))?;
+        fs::write(repo.remote.join(":(glob)*"), "-needle\n")?;
+        let nested = "-[dir]/:(glob)*";
+        let nested_file = format!("{nested}/--help");
+        fs::create_dir_all(repo.remote.join(nested))?;
+        fs::write(repo.remote.join(&nested_file), "nested needle\n")?;
+        fs::write(
+            repo.remote.join(".gitattributes"),
+            "edit.txt diff=external filter=external\n",
+        )?;
+        let previous = repo.publish("Add symlink and literal path")?;
+        repo.git(&[
+            "update-index",
+            "--add",
+            "--cacheinfo",
+            &format!("160000,{},module", previous.head),
+        ])?;
+        repo.git(&[
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            "commit",
+            "-m",
+            "Record a gitlink",
+        ])?;
+        let head = git_oid(repo.git(&["rev-parse", "HEAD"])?)?;
+        let pull = format!("refs/pull/{}/head", repo.key.number);
+        repo.git(&["update-ref", &pull, &head])?;
+        let snapshot = repo.load(&Pr { head, ..previous })?;
+        let bare = repo.checkout().with_file_name("git");
+        let canary = external.join("filter-ran");
+        let filter = format!("touch '{}'", canary.display());
+        for key in ["diff.external.textconv", "filter.external.smudge"] {
+            run(
+                bare_git(&bare).args(["config", key, &filter]),
+                "Install prohibited external Git filters",
+            )?;
+        }
+        let source = explore::Source::open_at(&repo.root, &repo.key, &snapshot.pr.head)?;
+        let entries = source.list(".", 0, 100)?;
+        assert!(entries.contains("symlink\tlink\n"));
+        assert!(entries.contains("submodule\tmodule\n"));
+        assert!(entries.contains("file\t:(glob)*\n"));
+        assert_eq!(source.read(":(glob)*", 1, 10)?, "1: -needle\n");
+        assert_eq!(
+            source.search("-needle", "", 0, 10)?,
+            ":(glob)*:1: -needle\n"
+        );
+        assert_eq!(
+            source.list(nested, 0, 10)?,
+            format!("file\t{nested_file}\n")
+        );
+        assert_eq!(source.read(&nested_file, 1, 10)?, "1: nested needle\n");
+        assert_eq!(
+            source.search("nested needle", "-[dir]", 0, 10)?,
+            format!("{nested_file}:1: nested needle\n")
+        );
+        assert!(source.list("-[dir]/*", 0, 10).is_err());
+        assert_eq!(
+            source.read("edit.txt", 1, 1)?.lines().next(),
+            Some("1: unchanged")
+        );
+        assert_eq!(
+            source.search("unchanged", "", 0, 10)?,
+            "edit.txt:1: unchanged\n"
+        );
+        assert!(!canary.exists());
+        for path in ["link", "link/secret.txt", "module", "module/edit.txt"] {
+            assert!(source.list(path, 0, 10).is_err());
+            assert!(source.read(path, 1, 10).is_err());
+            assert!(source.search("needle", path, 0, 10).is_err());
+        }
+
+        // Do not let a cache redirect its object lookups or its Git config to
+        // arbitrary files outside the Shelldon repository.
+        let alternates = bare.join("objects/info/alternates");
+        fs::write(&alternates, format!("{}\n", external.display()))?;
+        assert!(explore::Source::open_at(&repo.root, &repo.key, &snapshot.pr.head).is_err());
+        fs::remove_file(alternates)?;
+        run(
+            bare_git(&bare)
+                .args(["config", "include.path"])
+                .arg(external.join("secret.txt")),
+            "Configure local Git include",
+        )?;
+        assert!(explore::Source::open_at(&repo.root, &repo.key, &snapshot.pr.head).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn exploration_bounds_output_and_paginates_directories_lines_and_matches() -> Result<()> {
+        let repo = LocalRepo::new()?;
+        for name in ["a.txt", "b.txt", "c.txt"] {
+            fs::write(repo.remote.join(name), "first hit\nsecond hit\nthird hit\n")?;
+        }
+        let nested = repo.remote.join("nested");
+        fs::create_dir(&nested)?;
+        let prefix = "é".repeat(50_000);
+        let suffix = "x".repeat(100_000);
+        fs::write(
+            nested.join("long.txt"),
+            format!("{prefix}before late match after{suffix}\nunmatched\nlate match again\r\n"),
+        )?;
+        fs::write(nested.join("next.txt"), "late match in another file")?;
+        fs::write(repo.remote.join("many.txt"), "many\n".repeat(300))?;
+        fs::write(
+            repo.remote.join("wide.txt"),
+            format!("{}wide\n", "x".repeat(4000)).repeat(100),
+        )?;
+        fs::write(repo.remote.join("binary.dat"), b"\0 see this hit")?;
+        let snapshot = repo.load(&repo.publish("Pagination and binary examples")?)?;
+        let source = explore::Source::open_at(&repo.root, &repo.key, &snapshot.pr.head)?;
+
+        assert_eq!(
+            source.list(".", 0, 1)?,
+            "file\ta.txt\n[Results truncated; next offset: 1.]\n"
+        );
+        assert!(source.list(".", 1, 1)?.starts_with("file\tb.txt\n"));
+        assert!(
+            source
+                .list(".", usize::MAX, 1)?
+                .starts_with("No directory entries")
+        );
+        assert_eq!(
+            source.read("a.txt", 1, 2)?,
+            "1: first hit\n2: second hit\n[Results truncated; next line: 3.]\n"
+        );
+        assert_eq!(source.read("a.txt", 3, 2)?, "3: third hit\n");
+        assert_eq!(
+            source.search("hit", "", 2, 2)?,
+            "a.txt:3: third hit\nb.txt:1: first hit\n[Results truncated; next offset: 4.]\n"
+        );
+        assert_eq!(source.search("hit", "", 8, 2)?, "c.txt:3: third hit\n");
+        assert!(source.read("binary.dat", 1, 1).is_err());
+        let clipped = source.read("nested/long.txt", 1, 1)?;
+        assert!(clipped.contains("line truncated"));
+        assert!(!clipped.contains("late match"));
+        let late = source.search("late match", "nested", 0, 1)?;
+        assert!(late.starts_with("nested/long.txt:1: [line truncated]"));
+        assert!(late.contains("before late match after"));
+        assert!(late.ends_with("[Results truncated; next offset: 1.]\n"));
+        assert!(late.len() < 2200);
+        assert_eq!(
+            source.search("late match", "nested", 1, 2)?,
+            "nested/long.txt:3: late match again\nnested/next.txt:1: late match in another file\n"
+        );
+
+        let rows = source.read("many.txt", 1, usize::MAX)?;
+        assert!(rows.contains("next line: 101"));
+        let rows = source.search("many", "many.txt", 0, usize::MAX)?;
+        assert!(rows.contains("next offset: 100"));
+        let bytes = source.read("wide.txt", 1, 100)?;
+        assert!(bytes.len() < 66_000 && bytes.contains("Results truncated"));
+        let bytes = source.search("wide", "wide.txt", 0, 100)?;
+        assert!(bytes.len() < 66_000 && bytes.contains("Results truncated"));
+        Ok(())
     }
 
     #[test]
