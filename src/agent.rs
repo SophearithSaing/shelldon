@@ -2,12 +2,19 @@ use crate::model::{Anchor, DiffFile, Group, Message, Question, Snapshot};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+#[cfg(not(windows))]
+use std::process::ExitStatus;
 use std::{
     env, fs,
     path::{self, Path},
-    process::{Command, ExitStatus},
+    process::Command,
     sync::atomic::{AtomicBool, Ordering},
 };
+
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+use windows::exchange;
 
 const READ_ONLY: &str = "You are a read-only PR comprehension assistant. Use the supplied pinned \
     diff and, as needed, Shelldon's repository list, read, and search tools to explore the same \
@@ -294,6 +301,15 @@ impl Cli {
                     .env("OPENCODE_DISABLE_PROJECT_CONFIG", "1")
                     .env("OPENCODE_DISABLE_CLAUDE_CODE", "1")
                     .env("OPENCODE_FILEWATCHER_DISABLE", "1");
+                #[cfg(windows)]
+                command
+                    // V2 uses XDG paths on Windows too. Keep any lookup outside the explicit
+                    // config directory away from the user's profile.
+                    .env(
+                        "XDG_CONFIG_HOME",
+                        data_root.join("opencode-runtime-xdg-config"),
+                    )
+                    .env_remove("OPENCODE_CLI_CONFIG_CONTENT");
                 if let Some(id) = job.session() {
                     command.arg("--session").arg(id);
                 } else {
@@ -521,6 +537,9 @@ fn run(
     cancel: &AtomicBool,
 ) -> Result<Response> {
     let cli = Cli::select(&name())?;
+    #[cfg(windows)]
+    let mut command = crate::windows_process::command(cli.executable())?;
+    #[cfg(not(windows))]
     let mut command = Command::new(cli.executable());
     // Never start an agent inside a PR checkout: CLI startup can discover and execute project
     // plugins, hooks or MCP configuration before a prompt is even read. The worktree's parent
@@ -878,13 +897,13 @@ fn exchange(
     Ok((status, output, diagnostics))
 }
 
-#[cfg(not(unix))]
+#[cfg(not(any(unix, windows)))]
 fn exchange(
     _command: Command,
     _prompt: &[u8],
     _cancel: &AtomicBool,
 ) -> Result<(ExitStatus, Vec<u8>, Vec<u8>)> {
-    bail!("Local agent integration is currently available on Unix")
+    bail!("Local agent integration is available on Unix and Windows")
 }
 
 #[cfg(all(test, unix))]

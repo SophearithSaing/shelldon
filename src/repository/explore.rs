@@ -1,6 +1,9 @@
 //! Read-only access to tracked source at a locally loaded PR revision.
 
-use super::{bare_git, data_dir, entry, git_oid, is_oid, output, private_data_dir, repository_dir};
+use super::{
+    bare_git, data_dir, entry, git_cli_path, git_line, git_oid, is_oid, output, private_data_dir,
+    repository_dir,
+};
 use crate::model::PrKey;
 use anyhow::{Context, Result, bail, ensure};
 use std::io::{self, BufRead, BufReader, Read};
@@ -52,35 +55,37 @@ impl Source {
             );
         }
         check_layout(&bare)?;
-        let mut command = source_git(&bare);
+        let mut command = source_git(&bare)?;
+        let is_bare = super::run(
+            command.args(["rev-parse", "--is-bare-repository"]),
+            "Verify local bare repository",
+        )?;
         ensure!(
-            super::run(
-                command.args(["rev-parse", "--is-bare-repository"]),
-                "Verify local bare repository"
-            )? == b"true\n",
+            git_line(&is_bare) == Some(b"true"),
             "Not a bare Shelldon repository"
         );
 
         let format = super::run(
-            source_git(&bare).args(["rev-parse", "--show-object-format"]),
+            source_git(&bare)?.args(["rev-parse", "--show-object-format"]),
             "Check local Git object format",
         )?;
-        let oid_len = match format.as_slice() {
-            b"sha1\n" => 40,
-            b"sha256\n" => 64,
+        let oid_len = match git_line(&format) {
+            Some(b"sha1") => 40,
+            Some(b"sha256") => 64,
             _ => bail!("Unsupported local Git object format"),
         };
         ensure!(head.len() == oid_len, "Expected a full PR head commit ID");
         let head = head.to_ascii_lowercase();
+        let kind = super::run(
+            source_git(&bare)?.args(["cat-file", "-t", &head]),
+            "Read PR head from local Git objects",
+        )?;
         ensure!(
-            super::run(
-                source_git(&bare).args(["cat-file", "-t", &head]),
-                "Read PR head from local Git objects"
-            )? == b"commit\n",
+            git_line(&kind) == Some(b"commit"),
             "The PR head is not a commit"
         );
         let tree = git_oid(super::run(
-            source_git(&bare).args([
+            source_git(&bare)?.args([
                 "rev-parse",
                 "--verify",
                 "--end-of-options",
@@ -135,7 +140,7 @@ impl Source {
         let (kind, oid) = self.lookup(path)?;
         ensure!(kind == Kind::File, "Not a regular tracked file: {path}");
 
-        let mut command = source_git(&self.bare);
+        let mut command = source_git(&self.bare)?;
         stream(
             command.args(["cat-file", "blob", &oid]),
             "Read tracked file",
@@ -180,7 +185,7 @@ impl Source {
 
         // Search the resolved tree/blob without a pathspec. This keeps grep
         // out of unrelated subtrees and the working directory.
-        let mut command = source_git(&self.bare);
+        let mut command = source_git(&self.bare)?;
         command.args([
             "grep",
             "--no-color",
@@ -258,7 +263,7 @@ impl Source {
         path: Option<&str>,
         mut visit: impl FnMut(TreeEntry<'_>) -> bool,
     ) -> Result<()> {
-        let mut command = source_git(&self.bare);
+        let mut command = source_git(&self.bare)?;
         command.args([
             "--literal-pathspecs",
             "ls-tree",
@@ -282,8 +287,8 @@ impl Source {
     }
 }
 
-fn source_git(bare: &Path) -> Command {
-    let mut command = bare_git(bare);
+fn source_git(bare: &Path) -> Result<Command> {
+    let mut command = bare_git(bare)?;
     command
         .env("GIT_NO_LAZY_FETCH", "1")
         .env("GIT_ALLOW_PROTOCOL", "")
@@ -297,7 +302,7 @@ fn source_git(bare: &Path) -> Command {
             "-c",
             "core.fsmonitor=false",
         ]);
-    command
+    Ok(command)
 }
 
 // The object cache is private app-owned state, not part of the PR. Refuse Git
@@ -340,9 +345,9 @@ fn check_layout(bare: &Path) -> Result<()> {
     // Use a deliberately nonexistent git-dir so `git config` reads only the
     // explicit file, even if Shelldon was launched inside another repository.
     let checks = output(
-        source_git(&config.join("no-repository"))
+        source_git(&config.join("no-repository"))?
             .args(["config", "--no-includes", "--file"])
-            .arg(&config)
+            .arg(git_cli_path(&config).as_os_str())
             .args([
                 "--name-only",
                 "--get-regexp",

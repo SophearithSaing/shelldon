@@ -11,6 +11,21 @@ use std::{
 };
 
 fn git(dir: &Path, args: &[&str]) -> Result<String> {
+    #[cfg(windows)]
+    let mut git = {
+        use std::os::windows::process::CommandExt;
+        use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
+        let path = env::var_os("PATH").unwrap_or_default();
+        let exe = env::split_paths(&path)
+            .filter(|dir| dir.is_absolute())
+            .map(|dir| dir.join("git.exe"))
+            .find(|path| path.is_file())
+            .context("Cannot find git.exe on PATH")?;
+        let mut git = Command::new(exe);
+        git.creation_flags(CREATE_NO_WINDOW);
+        git
+    };
+    #[cfg(not(windows))]
     let mut git = Command::new("git");
     for (key, _) in env::vars_os().filter(|(key, _)| key.to_string_lossy().starts_with("GIT_")) {
         git.env_remove(key);
@@ -95,7 +110,7 @@ fn repository_tools_serve_mcp_over_stdio() -> Result<()> {
     fs::write(work.join("earlier.txt"), "other file\n")?;
     fs::write(
         work.join("sample.txt"),
-        "first line\nneedle [a]\nlast line\n",
+        "first line\r\nneedle [a]\r\nlast line\r\n",
     )?;
     git(&work, &["add", "."])?;
     git(&work, &["commit", "-m", "fixture"])?;

@@ -1,3 +1,5 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod chat;
 mod diff;
 mod explore;
@@ -18,6 +20,7 @@ use theme::Assets;
 const WINDOW_MIN_WIDTH: gpui::Pixels = px(1120.);
 
 fn main() {
+    // Handle CLI modes before starting GPUI, using the caller's redirected stdio.
     let mut args = std::env::args_os().skip(1).peekable();
     if args
         .peek()
@@ -46,7 +49,7 @@ fn main() {
 
 fn launch(demo: bool, cx: &mut App) {
     if let Err(error) = Assets::register_fonts(cx) {
-        eprintln!("Could not register Shelldon fonts: {error:#}");
+        report_startup_error(&format!("Could not register Shelldon fonts: {error:#}"));
         cx.spawn(async |cx| cx.update(|cx| cx.quit())).detach();
         return;
     }
@@ -76,9 +79,42 @@ fn launch(demo: bool, cx: &mut App) {
     cx.spawn(async move |cx| match opening.await {
         Ok(_) => cx.update(|cx| cx.activate(true)),
         Err(error) => {
-            eprintln!("Could not open Shelldon: {error:#}");
+            report_startup_error(&format!("Could not open Shelldon: {error:#}"));
             cx.update(|cx| cx.quit());
         }
     })
     .detach();
+}
+
+fn report_startup_error(message: &str) {
+    #[cfg(all(windows, not(debug_assertions)))]
+    {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+
+        let message: Vec<u16> = message.encode_utf16().chain(std::iter::once(0)).collect();
+        // SAFETY: Both strings are NUL-terminated and live through the call. No owner window exists.
+        unsafe {
+            MessageBoxW(
+                std::ptr::null_mut(),
+                message.as_ptr(),
+                windows_sys::w!("Shelldon startup error"),
+                MB_OK | MB_ICONERROR,
+            );
+        }
+    }
+
+    #[cfg(not(all(windows, not(debug_assertions))))]
+    eprintln!("{message}");
+}
+
+#[test]
+fn windows_icon_has_required_sizes() {
+    let icon = include_bytes!("../windows/app.ico");
+    let sizes = [16, 20, 24, 32, 40, 48, 64, 0]; // ICO stores 256 as zero.
+    assert_eq!(&icon[..6], &[0, 0, 1, 0, sizes.len() as u8, 0]);
+    let (entries, _) = icon[6..6 + 16 * sizes.len()].as_chunks::<16>();
+    for (entry, size) in entries.iter().zip(sizes) {
+        assert_eq!(&entry[..2], &[size, size]);
+        assert_eq!(&entry[6..8], &[32, 0]);
+    }
 }

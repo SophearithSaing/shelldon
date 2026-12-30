@@ -14,6 +14,10 @@ To match the prepared artifacts' runtime baseline, build on amd64 Ubuntu 24.04 o
 
 Run `shelldon --version` to check the installed version or `shelldon --demo` to try the offline fixtures. For the tarball, use `./shelldon` in both commands.
 
+## Local Windows source release
+
+For Windows 11 x64 build, install, and demo instructions, see `docs/releases/0.1.0-windows.md` in the source tree. This workflow has not been verified on Windows.
+
 ## Build and run
 
 Use a recent stable Rust toolchain with Cargo (tested with Rust 1.100.1). On Linux, use a Wayland or X11 desktop with working graphics drivers. On Debian/Ubuntu:

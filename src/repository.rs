@@ -1,6 +1,7 @@
 use crate::model::{Commit, DiffFile, FileStat, Hunk, Line, Pr, PrKey, Snapshot};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
+use std::borrow::Cow;
 use std::fs::{self, File};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -40,12 +41,14 @@ pub fn ensure_data_dir() -> Result<()> {
 fn ensure_data_dir_at(root: &Path) -> Result<PathBuf> {
     // Remove trailing `/` and `/.` so symlink_metadata checks the final entry.
     let root: PathBuf = root.components().collect();
-    let mut builder = fs::DirBuilder::new();
+    let builder = fs::DirBuilder::new();
     #[cfg(unix)]
-    {
+    let builder = {
         use std::os::unix::fs::DirBuilderExt;
+        let mut builder = builder;
         builder.mode(0o700);
-    }
+        builder
+    };
     if entry(&root)?.is_none() {
         if let Some(parent) = root.parent().filter(|path| !path.as_os_str().is_empty()) {
             fs::create_dir_all(parent)
@@ -121,10 +124,14 @@ struct Scratch(PathBuf);
 
 impl Scratch {
     fn new(parent: &Path) -> Result<Self> {
+        Self::with_prefix(parent, ".shelldon")
+    }
+
+    fn with_prefix(parent: &Path, prefix: &str) -> Result<Self> {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         loop {
             let path = parent.join(format!(
-                ".shelldon-{}-{}",
+                "{prefix}-{}-{}",
                 std::process::id(),
                 NEXT.fetch_add(1, Ordering::Relaxed)
             ));
@@ -270,7 +277,7 @@ fn read_pr_metadata(
     validate_key(key)?;
     let repo = format!("github.com/{}", key.repo);
     let number = key.number.to_string();
-    let mut command = Command::new("gh");
+    let mut command = cli("gh")?;
     command.args([
         "pr", "view", &number, "--repo", &repo, "--json",
         "number,title,author,body,state,headRefName,baseRefName,headRefOid,updatedAt,additions,deletions,commits,files,statusCheckRollup",
@@ -378,7 +385,7 @@ pub fn load_source(key: &PrKey, cancel: &AtomicBool) -> Result<Snapshot> {
 fn recorded_diff(key: &PrKey, network: &Network<'_>) -> Result<Vec<u8>> {
     let endpoint = format!("repos/{}/pulls/{}", key.repo, key.number);
     network.run(
-        Command::new("gh").env("GH_PROMPT_DISABLED", "1").args([
+        cli("gh")?.env("GH_PROMPT_DISABLED", "1").args([
             "api",
             "--hostname",
             "github.com",
@@ -477,7 +484,22 @@ fn check_source_cancel(cancel: &AtomicBool) -> Result<()> {
     Ok(())
 }
 
-fn lock_pr(path: &Path) -> Result<File> {
+#[cfg(not(windows))]
+type PrLock = File;
+
+#[cfg(windows)]
+struct PrLock(File);
+
+#[cfg(windows)]
+impl Drop for PrLock {
+    fn drop(&mut self) {
+        // Closing the handle also releases the lock, but Windows can defer
+        // that release. Unlock explicitly so another PR load can proceed.
+        let _ = self.0.unlock();
+    }
+}
+
+fn lock_pr(path: &Path) -> Result<PrLock> {
     let options = || {
         let mut options = File::options();
         options.read(true).write(true);
@@ -499,6 +521,8 @@ fn lock_pr(path: &Path) -> Result<File> {
     // locked while another caller is still using the first.
     file.lock()
         .with_context(|| format!("Cannot lock {}", path.display()))?;
+    #[cfg(windows)]
+    let file = PrLock(file);
     Ok(file)
 }
 
@@ -528,11 +552,34 @@ fn ensure_dir(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn git() -> Command {
-    let mut command = Command::new("git");
+fn cli(name: &str) -> Result<Command> {
+    #[cfg(windows)]
+    {
+        let mut command = crate::windows_process::command(name)?;
+        let path = env::var_os("PATH").unwrap_or_default();
+        // Descendants such as Git's shell must not search relative PATH entries
+        // either. In particular, never look for an executable in a PR checkout.
+        let path = env::join_paths(env::split_paths(&path).filter(|dir| dir.is_absolute()))?;
+        command.env("PATH", path);
+        Ok(command)
+    }
+    #[cfg(not(windows))]
+    Ok(Command::new(name))
+}
+
+fn git() -> Result<Command> {
+    let mut command = cli("git")?;
     // Don't inherit a caller's repository, configuration, hooks, or external filters.
-    for (key, _) in env::vars_os().filter(|(key, _)| key.to_string_lossy().starts_with("GIT_")) {
-        command.env_remove(key);
+    for (key, _) in env::vars_os() {
+        if key.as_encoded_bytes().get(..4).is_some_and(|prefix| {
+            if cfg!(windows) {
+                prefix.eq_ignore_ascii_case(b"GIT_")
+            } else {
+                prefix == b"GIT_"
+            }
+        }) {
+            command.env_remove(key);
+        }
     }
     command
         .env("LC_ALL", "C")
@@ -547,19 +594,56 @@ fn git() -> Command {
             "-c",
             "submodule.recurse=false",
         ]);
-    command
+    // The Git for Windows system setting is deliberately not inherited.
+    #[cfg(windows)]
+    command.args(["-c", "core.longpaths=true"]);
+    Ok(command)
 }
 
-fn bare_git(path: &Path) -> Command {
-    let mut command = git();
-    command.arg("--git-dir").arg(path);
-    command
+fn bare_git(path: &Path) -> Result<Command> {
+    let mut command = git()?;
+    command.arg("--git-dir").arg(git_cli_path(path).as_os_str());
+    Ok(command)
 }
 
-fn tree_git(path: &Path) -> Command {
-    let mut command = git();
-    command.arg("-C").arg(path);
-    command
+fn tree_git(path: &Path) -> Result<Command> {
+    let mut command = git()?;
+    command.arg("-C").arg(git_cli_path(path).as_os_str());
+    Ok(command)
+}
+
+fn git_cli_path(path: &Path) -> Cow<'_, Path> {
+    #[cfg(windows)]
+    {
+        use std::ffi::OsString;
+        use std::path::{Component, Prefix};
+
+        // Keep the verbatim form for Rust filesystem operations. Git for
+        // Windows expects ordinary drive or UNC paths when parsing arguments.
+        let mut components = path.components();
+        if let Some(Component::Prefix(prefix)) = components.next() {
+            let root = match prefix.kind() {
+                Prefix::VerbatimDisk(drive) => {
+                    Some(OsString::from(format!("{}:\\", char::from(drive))))
+                }
+                Prefix::VerbatimUNC(server, share) => {
+                    let mut root = OsString::from(r"\\");
+                    root.push(server);
+                    root.push(r"\");
+                    root.push(share);
+                    root.push(r"\");
+                    Some(root)
+                }
+                _ => None,
+            };
+            if let Some(root) = root
+                && matches!(components.next(), Some(Component::RootDir))
+            {
+                return Cow::Owned(Path::new(&root).join(components.as_path()));
+            }
+        }
+    }
+    Cow::Borrowed(path)
 }
 
 fn output(command: &mut Command, action: &str) -> Result<Output> {
@@ -585,6 +669,26 @@ fn run(command: &mut Command, action: &str) -> Result<Vec<u8>> {
     checked(output(command, action)?, action)
 }
 
+fn run_checkout(command: &mut Command, action: &str) -> Result<()> {
+    let output = output(command, action)?;
+    #[cfg(windows)]
+    if !output.status.success() && checkout_reported_invalid_path(&output.stderr) {
+        return checked(output, action)
+            .context("Windows requires a checkout-compatible tree; this revision contains an incompatible path")
+            .map(drop);
+    }
+    checked(output, action).map(drop)
+}
+
+#[cfg(any(windows, test))]
+fn checkout_reported_invalid_path(stderr: &[u8]) -> bool {
+    // Git emits these for paths rejected during checkout, including names
+    // blocked by its NTFS protections. Other errors retain their diagnostics.
+    String::from_utf8_lossy(stderr).lines().any(|line| {
+        line.starts_with("error: invalid path '") || line.starts_with("fatal: invalid path '")
+    })
+}
+
 struct Network<'a> {
     directory: &'a Path,
     cancel: &'a AtomicBool,
@@ -607,12 +711,20 @@ impl Network<'_> {
             use std::os::unix::process::CommandExt;
             command.process_group(0);
         }
-        let mut child = command.spawn().with_context(|| {
+        #[cfg(windows)]
+        let child = crate::windows_process::spawn(command);
+        #[cfg(not(windows))]
+        let child = command.spawn();
+        let child = child.with_context(|| {
             format!(
                 "{action}: cannot run {}",
                 command.get_program().to_string_lossy()
             )
         })?;
+        #[cfg(windows)]
+        let (mut child, job) = child;
+        #[cfg(not(windows))]
+        let mut child = child;
         let deadline = Instant::now() + Duration::from_secs(300);
         let result = loop {
             if let Err(err) = check_source_cancel(self.cancel) {
@@ -639,7 +751,11 @@ impl Network<'_> {
             // before reaping the child, including if the leader already exited.
             unsafe { libc::kill(group, libc::SIGKILL) };
         }
-        #[cfg(not(unix))]
+        // The kill-on-close job includes descendants, even after the leader
+        // exits. Close it before waiting or reading the captured files.
+        #[cfg(windows)]
+        drop(job);
+        #[cfg(not(any(unix, windows)))]
         if result.is_err() {
             let _ = child.kill();
         }
@@ -692,11 +808,13 @@ fn ensure_bare(bare: &Path, origin: &str) -> Result<()> {
         let temp = Scratch::new(bare.parent().unwrap())?;
         let staged = temp.0.join("git");
         run(
-            git().args(["init", "--bare", "--template="]).arg(&staged),
+            git()?
+                .args(["init", "--bare", "--template="])
+                .arg(git_cli_path(&staged).as_os_str()),
             "Initialize Shelldon bare Git repository",
         )?;
         run(
-            bare_git(&staged).args(["config", "--local", "remote.origin.url", origin]),
+            bare_git(&staged)?.args(["config", "--local", "remote.origin.url", origin]),
             "Configure repository origin",
         )?;
         // Multiple PRs from the same repository may be opened at the same time.
@@ -713,29 +831,40 @@ fn ensure_bare(bare: &Path, origin: &str) -> Result<()> {
         bare.display()
     );
     let is_bare = run(
-        bare_git(bare).args(["rev-parse", "--is-bare-repository"]),
+        bare_git(bare)?.args(["rev-parse", "--is-bare-repository"]),
         "Verify bare repository",
     )?;
     ensure!(
-        is_bare == b"true\n",
+        git_line(&is_bare) == Some(b"true"),
         "Not a bare Git repository: {}",
         bare.display()
     );
     let common = run(
-        bare_git(bare).args(["rev-parse", "--path-format=absolute", "--git-common-dir"]),
+        bare_git(bare)?.args(["rev-parse", "--path-format=absolute", "--git-common-dir"]),
         "Verify bare repository path",
     )?;
+    #[cfg(windows)]
+    let bare: &Path = &bare.canonicalize()?;
     ensure!(
         git_path(&common)?.canonicalize()? == bare,
         "Unexpected Git directory at {}",
         bare.display()
     );
+    let mut command = bare_git(bare)?;
+    command.args(["config", "--local"]);
+    // A CR in the configured URL is not a Windows line terminator.
+    #[cfg(windows)]
+    command.arg("--null");
     let actual = run(
-        bare_git(bare).args(["config", "--local", "--get-all", "remote.origin.url"]),
+        command.args(["--get-all", "remote.origin.url"]),
         "Verify repository origin",
     )?;
+    #[cfg(windows)]
+    let actual = actual.strip_suffix(b"\0");
+    #[cfg(not(windows))]
+    let actual = git_line(&actual);
     ensure!(
-        actual == format!("{origin}\n").as_bytes(),
+        actual == Some(origin.as_bytes()),
         "Unexpected repository origin at {}",
         bare.display()
     );
@@ -749,53 +878,189 @@ fn fetch_revision(
     origin: &str,
     network: &Network<'_>,
 ) -> Result<(String, Option<String>)> {
-    let head_ref = format!("refs/shelldon/pr/{number}");
-    let base_ref = format!("refs/shelldon/base/{number}");
-    let mut command = bare_git(bare);
+    #[cfg(windows)]
+    {
+        fetch_revision_staged(bare, number, base, origin, network.cancel, |command| {
+            network.run(command, "Fetch PR revision").map(drop)
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        let head_ref = format!("refs/shelldon/pr/{number}");
+        let base_ref = format!("refs/shelldon/base/{number}");
+        let mut command = fetch_command(
+            bare_git(bare)?,
+            number,
+            base,
+            origin,
+            &head_ref,
+            &base_ref,
+            &[],
+        )?;
+        network.run(&mut command, "Fetch PR revision")?;
+        let head = fetched_oid(bare, &head_ref, "Resolve fetched PR head")?;
+        let base = base
+            .map(|_| merge_base(bare, &base_ref, &head))
+            .transpose()?;
+        Ok((head, base))
+    }
+}
+
+#[cfg(any(windows, all(test, unix)))]
+fn fetch_revision_staged(
+    bare: &Path,
+    number: u64,
+    base: Option<&str>,
+    origin: &str,
+    cancel: &AtomicBool,
+    transfer: impl FnOnce(&mut Command) -> Result<()>,
+) -> Result<(String, Option<String>)> {
+    check_source_cancel(cancel)?;
+    // A Windows job can stop Git after it creates ref locks but before Git
+    // removes them. Keep those locks in a unique, disposable refs directory.
+    // This isolation relies on the app cache's files ref backend.
+    let storage = output(
+        bare_git(bare)?.args(["config", "--local", "--get", "extensions.refstorage"]),
+        "Check local Git ref storage",
+    )?;
+    ensure!(
+        storage.stderr.is_empty()
+            && ((storage.status.code() == Some(1) && storage.stdout.is_empty())
+                || (storage.status.success() && git_line(&storage.stdout) == Some(b"files"))),
+        "Staged fetch requires the Git files ref backend"
+    );
+    let refs = bare.join("refs");
+    ensure_dir(&refs)?;
+    let refs = refs.join("shelldon");
+    ensure_dir(&refs)?;
+    let scratch = Scratch::with_prefix(&refs, "fetch")?;
+    let prefix = scratch.0.file_name().unwrap().to_str().unwrap();
+    let staged_head = format!("refs/shelldon/{prefix}/head");
+    let staged_base = format!("refs/shelldon/{prefix}/base");
+    let mut command = bare_git(bare)?;
+    command.args(["-c", "core.logAllRefUpdates=false"]);
+    let mut command = fetch_command(
+        command,
+        number,
+        base,
+        origin,
+        &staged_head,
+        &staged_base,
+        &["--no-prune", "--no-prune-tags", "--refmap="],
+    )?;
+    transfer(&mut command)?;
+    check_source_cancel(cancel)?;
+    let head = fetched_oid(bare, &staged_head, "Resolve fetched PR head")?;
+    let base_oid = base
+        .map(|_| fetched_oid(bare, &staged_base, "Resolve fetched PR base"))
+        .transpose()?;
+    let merge = base_oid
+        .as_ref()
+        .map(|base| merge_base(bare, base, &head))
+        .transpose()?;
+    check_source_cancel(cancel)?;
+    publish_refs(bare, number, &head, base_oid.as_deref())?;
+    Ok((head, merge))
+}
+
+#[cfg(any(windows, all(test, unix)))]
+fn publish_refs(bare: &Path, number: u64, head: &str, base: Option<&str>) -> Result<()> {
+    use std::fmt::Write as _;
+
+    const ACTION: &str = "Publish fetched PR refs";
+    let mut input = format!("start\noption no-deref\nupdate refs/shelldon/pr/{number} {head}\n");
+    if let Some(base) = base {
+        writeln!(
+            input,
+            "option no-deref\nupdate refs/shelldon/base/{number} {base}"
+        )?;
+    }
+    input.push_str("prepare\ncommit\n");
+    // No cancellation or timeout here: only the local ref transaction owns
+    // durable locks. Git can finish committing or clean up on normal errors.
+    let mut child = bare_git(bare)?
+        .args(["update-ref", "--stdin"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .with_context(|| format!("{ACTION}: cannot run Git"))?;
+    let written = child
+        .stdin
+        .take()
+        .expect("piped stdin")
+        .write_all(input.as_bytes());
+    checked(child.wait_with_output().context(ACTION)?, ACTION)?;
+    written.context(ACTION)
+}
+
+fn fetch_command(
+    mut command: Command,
+    number: u64,
+    base: Option<&str>,
+    origin: &str,
+    head_ref: &str,
+    base_ref: &str,
+    options: &[&str],
+) -> Result<Command> {
     if origin.starts_with("https://") {
         command
             .env("GIT_ALLOW_PROTOCOL", "https")
             .env("GH_PROMPT_DISABLED", "1")
-            .args([
-                "-c",
-                "credential.helper=",
-                "-c",
-                "credential.https://github.com.helper=!gh auth git-credential",
-            ]);
+            .args(["-c", "credential.helper=", "-c"]);
+        #[cfg(windows)]
+        {
+            let gh = cli("gh")?;
+            command
+                .env(
+                    "SHELLDON_GH_EXE",
+                    git_cli_path(Path::new(gh.get_program())).as_os_str(),
+                )
+                // Expand the path inside quotes, never interpolate it into
+                // shell code or have Git's shell look up a bare command name.
+                .arg(r#"credential.https://github.com.helper=!"$SHELLDON_GH_EXE" auth git-credential"#);
+        }
+        #[cfg(not(windows))]
+        command.arg("credential.https://github.com.helper=!gh auth git-credential");
     }
-    command.args([
-        "fetch",
-        "--atomic",
-        "--no-tags",
-        "--no-recurse-submodules",
-        "--no-write-fetch-head",
-        "--no-auto-maintenance",
-        "--",
-        origin,
-        &format!("+refs/pull/{number}/head:{head_ref}"),
-    ]);
+    command
+        .args([
+            "fetch",
+            "--atomic",
+            "--no-tags",
+            "--no-recurse-submodules",
+            "--no-write-fetch-head",
+            "--no-auto-maintenance",
+        ])
+        .args(options)
+        .args([
+            "--",
+            origin,
+            &format!("+refs/pull/{number}/head:{head_ref}"),
+        ]);
     if let Some(base) = base {
         let branch = format!("refs/heads/{base}");
         run(
-            git().args(["check-ref-format", &branch]),
+            git()?.args(["check-ref-format", &branch]),
             "Validate PR base branch",
         )?;
         command.arg(format!("+{branch}:{base_ref}"));
     }
-    network.run(&mut command, "Fetch PR revision")?;
-    let head = git_oid(run(
-        bare_git(bare).args(["rev-parse", "--verify", &head_ref]),
-        "Resolve fetched PR head",
-    )?)?;
-    let merge_base = base
-        .map(|_| {
-            git_oid(run(
-                bare_git(bare).args(["merge-base", &base_ref, &head]),
-                "Find merge base for PR",
-            )?)
-        })
-        .transpose()?;
-    Ok((head, merge_base))
+    Ok(command)
+}
+
+fn fetched_oid(bare: &Path, reference: &str, action: &str) -> Result<String> {
+    git_oid(run(
+        bare_git(bare)?.args(["rev-parse", "--verify", reference]),
+        action,
+    )?)
+}
+
+fn merge_base(bare: &Path, base: &str, head: &str) -> Result<String> {
+    git_oid(run(
+        bare_git(bare)?.args(["merge-base", base, head]),
+        "Find merge base for PR",
+    )?)
 }
 
 fn git_oid(bytes: Vec<u8>) -> Result<String> {
@@ -804,10 +1069,15 @@ fn git_oid(bytes: Vec<u8>) -> Result<String> {
     Ok(oid.to_owned())
 }
 
+fn git_line(bytes: &[u8]) -> Option<&[u8]> {
+    let line = bytes.strip_suffix(b"\n")?;
+    #[cfg(windows)]
+    let line = line.strip_suffix(b"\r").unwrap_or(line);
+    Some(line)
+}
+
 fn git_path(bytes: &[u8]) -> Result<&Path> {
-    let bytes = bytes
-        .strip_suffix(b"\n")
-        .context("Invalid Git path output")?;
+    let bytes = git_line(bytes).context("Invalid Git path output")?;
     #[cfg(unix)]
     {
         use std::ffi::OsStr;
@@ -829,18 +1099,22 @@ fn pin_worktree(bare: &Path, path: &Path, head: &str, cancel: &AtomicBool) -> Re
             path.display()
         );
         let top = run(
-            tree_git(path).args(["rev-parse", "--show-toplevel"]),
+            tree_git(path)?.args(["rev-parse", "--show-toplevel"]),
             "Verify worktree root",
         )?;
         let common = run(
-            tree_git(path).args(["rev-parse", "--path-format=absolute", "--git-common-dir"]),
+            tree_git(path)?.args(["rev-parse", "--path-format=absolute", "--git-common-dir"]),
             "Verify worktree repository",
         )?;
         let admin = run(
-            tree_git(path).args(["rev-parse", "--absolute-git-dir"]),
+            tree_git(path)?.args(["rev-parse", "--absolute-git-dir"]),
             "Verify worktree registration",
         )?;
         let admin = git_path(&admin)?.canonicalize()?;
+        #[cfg(windows)]
+        let (bare, path): (&Path, &Path) = (&bare.canonicalize()?, &path.canonicalize()?);
+        #[cfg(windows)]
+        let marker = path.join(".git");
         ensure!(
             git_path(&top)?.canonicalize()? == path
                 && git_path(&common)?.canonicalize()? == bare
@@ -850,11 +1124,11 @@ fn pin_worktree(bare: &Path, path: &Path, head: &str, cancel: &AtomicBool) -> Re
             path.display()
         );
         let current = git_oid(run(
-            tree_git(path).args(["rev-parse", "--verify", "HEAD"]),
+            tree_git(path)?.args(["rev-parse", "--verify", "HEAD"]),
             "Read worktree HEAD",
         )?)?;
         let branch = output(
-            tree_git(path).args(["symbolic-ref", "--quiet", "HEAD"]),
+            tree_git(path)?.args(["symbolic-ref", "--quiet", "HEAD"]),
             "Read worktree branch",
         )?;
         let detached = branch.status.code() == Some(1);
@@ -865,7 +1139,7 @@ fn pin_worktree(bare: &Path, path: &Path, head: &str, cancel: &AtomicBool) -> Re
             return Ok(());
         }
         let changes = run(
-            tree_git(path).args([
+            tree_git(path)?.args([
                 "status",
                 "--porcelain=v1",
                 "-z",
@@ -880,8 +1154,8 @@ fn pin_worktree(bare: &Path, path: &Path, head: &str, cancel: &AtomicBool) -> Re
             path.display()
         );
         check_source_cancel(cancel)?;
-        run(
-            tree_git(path).args([
+        run_checkout(
+            tree_git(path)?.args([
                 "checkout",
                 "--detach",
                 "--no-overwrite-ignore",
@@ -892,10 +1166,10 @@ fn pin_worktree(bare: &Path, path: &Path, head: &str, cancel: &AtomicBool) -> Re
         )?;
     } else {
         check_source_cancel(cancel)?;
-        run(
-            bare_git(bare)
+        run_checkout(
+            bare_git(bare)?
                 .args(["worktree", "add", "--detach", "--"])
-                .arg(path)
+                .arg(git_cli_path(path).as_os_str())
                 .arg(head),
             "Create PR worktree",
         )?;
@@ -905,7 +1179,7 @@ fn pin_worktree(bare: &Path, path: &Path, head: &str, cancel: &AtomicBool) -> Re
 
 fn diff_files(bare: &Path, base: &str, head: &str) -> Result<Vec<DiffFile>> {
     let bytes = run(
-        bare_git(bare).args([
+        bare_git(bare)?.args([
             "diff",
             "--patch",
             "--find-renames",
@@ -936,6 +1210,18 @@ fn parse_patch(bytes: &[u8]) -> Result<Vec<DiffFile>> {
         return Ok(Vec::new());
     }
     let patch = String::from_utf8_lossy(bytes);
+    // A CR in a Git path is quoted, so a CR at the end of the first header
+    // identifies CRLF framing, not source content. Leave CRs in LF-framed
+    // patches alone; they may belong to files with CRLF endings.
+    #[cfg(windows)]
+    let patch = if patch
+        .split_once('\n')
+        .is_some_and(|(header, _)| header.ends_with('\r'))
+    {
+        Cow::Owned(patch.replace("\r\n", "\n"))
+    } else {
+        patch
+    };
     let patch = patch
         .strip_prefix("diff --git ")
         .context("Missing Git patch header")?;
@@ -1206,6 +1492,51 @@ mod tests {
         }
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn git_paths_use_normal_drive_and_unc_syntax() -> Result<()> {
+        for (native, git) in [
+            (r"\\?\C:\repo with spaces\git", r"C:\repo with spaces\git"),
+            (
+                r"\\?\UNC\server\share\repo with spaces\git",
+                r"\\server\share\repo with spaces\git",
+            ),
+            (r"C:\repo with spaces\git", r"C:\repo with spaces\git"),
+        ] {
+            assert_eq!(git_cli_path(Path::new(native)).as_ref(), Path::new(git));
+            assert_eq!(git_path(format!("{git}\r\n").as_bytes())?, Path::new(git));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn git_patch_keeps_cr_bytes_in_source_lines() -> Result<()> {
+        let lf = "diff --git a/file b/file\n--- a/file\n+++ b/file\n@@ -1 +1 @@\n\
+                  -old\r\n+new\r\n\\ No newline at end of file\n";
+        let files = parse_patch(lf.as_bytes())?;
+        assert_eq!(files[0].hunks[0].lines[0].text, "old\r");
+        assert_eq!(files[0].hunks[0].lines[1].text, "new\r");
+        #[cfg(windows)]
+        assert_eq!(parse_patch(lf.replace('\n', "\r\n").as_bytes())?, files);
+        Ok(())
+    }
+
+    #[test]
+    fn checkout_diagnostic_recognizes_invalid_paths_not_other_failures() {
+        assert!(checkout_reported_invalid_path(
+            b"Preparing worktree (detached HEAD abc)\r\nerror: invalid path 'question?.txt'\r\n\
+              fatal: Could not reset index file to revision 'HEAD'.\r\n"
+        ));
+        for error in [
+            "fatal: cannot create directory at 'source': Permission denied",
+            "error: unable to create file 'source.txt': Invalid argument",
+            "error: unable to create file 'invalid path example.txt': Permission denied",
+            "fatal: invalid reference: wrong-head",
+        ] {
+            assert!(!checkout_reported_invalid_path(error.as_bytes()), "{error}");
+        }
+    }
+
     #[test]
     fn index_is_empty_initially_and_replaced_atomically() -> Result<()> {
         let temp = tempfile::tempdir()?;
@@ -1355,13 +1686,13 @@ mod tests {
     impl LocalRepo {
         fn new() -> Result<Self> {
             let temp = tempfile::tempdir()?;
-            let remote = temp.path().join("remote with spaces");
-            let root = temp.path().join("data");
+            let remote = git_cli_path(&temp.path().join("remote with spaces")).into_owned();
+            let root = temp.path().join("data with spaces");
             let key = parse_pr("octo/repo#7")?;
             run(
-                git()
+                git()?
                     .args(["init", "-b", "main", "--template="])
-                    .arg(&remote),
+                    .arg(git_cli_path(&remote).as_os_str()),
                 "Init local remote",
             )?;
             let fixture = Self {
@@ -1383,7 +1714,7 @@ mod tests {
 
         fn git(&self, args: &[&str]) -> Result<Vec<u8>> {
             run(
-                tree_git(&self.remote).args(args),
+                tree_git(&self.remote)?.args(args),
                 "Run local test Git command",
             )
         }
@@ -1425,6 +1756,127 @@ mod tests {
         }
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn windows_opens_and_refreshes_checkout_files_past_max_path() -> Result<()> {
+        use std::os::windows::ffi::OsStrExt;
+
+        let repo = LocalRepo::new()?;
+        let tracked = format!("{}/{}/source.txt", "a".repeat(100), "b".repeat(100));
+        let checkout_file = repo.checkout().join(&tracked);
+        assert!(
+            git_cli_path(&checkout_file)
+                .as_os_str()
+                .encode_wide()
+                .count()
+                > 260
+        );
+        let remote_file = repo.remote.join(&tracked);
+        fs::create_dir_all(remote_file.parent().unwrap())?;
+        fs::write(&remote_file, "first long path revision\n")?;
+        let first = repo.load(&repo.publish("Add a long checkout path")?)?;
+        assert_eq!(
+            fs::read_to_string(&checkout_file)?,
+            "first long path revision\n"
+        );
+        let source = explore::Source::open_at(&repo.root, &repo.key, &first.pr.head)?;
+        assert_eq!(
+            source.read(&tracked, 1, 10)?,
+            "1: first long path revision\n"
+        );
+
+        fs::write(&remote_file, "updated long path revision\n")?;
+        let next = repo.load(&repo.publish("Refresh the long checkout path")?)?;
+        assert_eq!(
+            fs::read_to_string(&checkout_file)?,
+            "updated long path revision\n"
+        );
+        let source = explore::Source::open_at(&repo.root, &repo.key, &next.pr.head)?;
+        assert_eq!(
+            source.read(&tracked, 1, 10)?,
+            "1: updated long path revision\n"
+        );
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_incompatible_tree_fails_worktree_add_and_refresh() -> Result<()> {
+        let repo = LocalRepo::new()?;
+        fs::write(repo.remote.join("edit.txt"), "original checkout\n")?;
+        let first = repo.publish("Compatible revision")?;
+        repo.load(&first)?;
+
+        // Build the incompatible commit in Git's object store without ever
+        // trying to create a file whose name Windows does not support.
+        let blob = git_oid(repo.git(&["rev-parse", "HEAD:edit.txt"])?)?;
+        repo.git(&[
+            "-c",
+            "core.protectNTFS=false",
+            "update-index",
+            "--add",
+            "--cacheinfo",
+            &format!("100644,{blob},question?.txt"),
+        ])?;
+        let tree = git_oid(repo.git(&["-c", "core.protectNTFS=false", "write-tree"])?)?;
+        let head = git_oid(repo.git(&[
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            "commit-tree",
+            &tree,
+            "-p",
+            &first.head,
+            "-m",
+            "Incompatible revision",
+        ])?)?;
+        repo.git(&["update-ref", "refs/pull/7/head", &head])?;
+        let incompatible = Pr {
+            head,
+            ..first.clone()
+        };
+
+        let edit = repo.checkout().join("edit.txt");
+        fs::write(&edit, "local changes\n")?;
+        let dirty = repo.load(&incompatible).unwrap_err().to_string();
+        assert!(dirty.contains("dirty worktree"), "{dirty}");
+        assert!(!dirty.contains("checkout-compatible tree"), "{dirty}");
+        assert_eq!(fs::read_to_string(&edit)?, "local changes\n");
+        fs::write(&edit, "original checkout\n")?;
+
+        let refresh = repo.load(&incompatible).unwrap_err();
+        assert_eq!(fs::read_to_string(edit)?, "original checkout\n");
+        let checkout_head = git_oid(run(
+            tree_git(&repo.checkout())?.args(["rev-parse", "--verify", "HEAD"]),
+            "Read checkout HEAD",
+        )?)?;
+        assert_eq!(checkout_head, first.head);
+
+        let fresh_root = repo.root.join("fresh");
+        let fresh = load_open_at(
+            &fresh_root,
+            &repo.key,
+            repo.remote.to_str().unwrap(),
+            || Ok(incompatible.clone()),
+        )
+        .unwrap_err();
+        for error in [refresh, fresh] {
+            assert!(
+                error
+                    .to_string()
+                    .contains("Windows requires a checkout-compatible tree"),
+                "{error:#}"
+            );
+            let git_error = error.root_cause().to_string();
+            assert!(
+                git_error.contains("invalid path 'question?.txt'"),
+                "{git_error}"
+            );
+        }
+        Ok(())
+    }
+
     #[test]
     fn exploration_reads_unchanged_source_at_the_snapshot_even_after_refresh() -> Result<()> {
         let repo = LocalRepo::new()?;
@@ -1456,7 +1908,7 @@ mod tests {
         );
         let bare = repo.checkout().with_file_name("git");
         run(
-            bare_git(&bare).args(["replace", &first.pr.head, &next.pr.head]),
+            bare_git(&bare)?.args(["replace", &first.pr.head, &next.pr.head]),
             "Install local replacement ref",
         )?;
         let dirty = repo.checkout().join("nested/-[literal].txt");
@@ -1488,7 +1940,7 @@ mod tests {
         assert_eq!(fs::read_to_string(dirty)?, "local edit only\n");
         assert_eq!(
             git_oid(run(
-                tree_git(&repo.checkout()).args(["rev-parse", "HEAD"]),
+                tree_git(&repo.checkout())?.args(["rev-parse", "HEAD"]),
                 "Verify exploration left the checkout on its latest head",
             )?)?,
             next.pr.head
@@ -1596,7 +2048,7 @@ mod tests {
         let filter = format!("touch '{}'", canary.display());
         for key in ["diff.external.textconv", "filter.external.smudge"] {
             run(
-                bare_git(&bare).args(["config", key, &filter]),
+                bare_git(&bare)?.args(["config", key, &filter]),
                 "Install prohibited external Git filters",
             )?;
         }
@@ -1642,7 +2094,7 @@ mod tests {
         assert!(explore::Source::open_at(&repo.root, &repo.key, &snapshot.pr.head).is_err());
         fs::remove_file(alternates)?;
         run(
-            bare_git(&bare)
+            bare_git(&bare)?
                 .args(["config", "include.path"])
                 .arg(external.join("secret.txt")),
             "Configure local Git include",
@@ -1726,7 +2178,7 @@ mod tests {
         fs::write(repo.remote.join("edit.txt"), "unchanged\nnew\nlast")?;
         fs::remove_file(repo.remote.join("delete.txt"))?;
         let rename_to = if cfg!(windows) {
-            "rename to.txt"
+            "rename to é.txt"
         } else {
             "rename to\té.txt"
         };
@@ -1743,7 +2195,7 @@ mod tests {
         assert_eq!(snapshot.pr.head, pr.head);
         assert_eq!(
             git_oid(run(
-                tree_git(&checkout).args(["rev-parse", "HEAD"]),
+                tree_git(&checkout)?.args(["rev-parse", "HEAD"]),
                 "Test checkout HEAD"
             )?)?,
             pr.head
@@ -1840,7 +2292,7 @@ mod tests {
             }
             fs::write(repo.remote.join("edit.txt"), "PR-only change\n")?;
             let odd_name = if cfg!(windows) {
-                "space name.txt"
+                "odd b name é.txt"
             } else {
                 "odd b name\té.txt"
             };
@@ -1901,7 +2353,7 @@ mod tests {
             let checkout = repository_dir(&fresh_root, "octo", "repo").join("pr-7");
             assert_eq!(
                 git_oid(run(
-                    tree_git(&checkout).args(["rev-parse", "HEAD"]),
+                    tree_git(&checkout)?.args(["rev-parse", "HEAD"]),
                     "Test merged PR checkout"
                 )?)?,
                 merged.head
@@ -2005,7 +2457,7 @@ mod tests {
         assert_eq!(snapshot.files[0].path, "edit.txt");
         assert_eq!(
             git_oid(run(
-                tree_git(&repo.checkout()).args(["rev-parse", "HEAD"]),
+                tree_git(&repo.checkout())?.args(["rev-parse", "HEAD"]),
                 "Test reopened PR checkout"
             )?)?,
             snapshot.pr.head
@@ -2013,7 +2465,7 @@ mod tests {
         Ok(())
     }
 
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     #[test]
     fn cancelling_stalled_local_git_fetch_closes_remote_and_releases_pr_lock() -> Result<()> {
         use std::{
@@ -2022,7 +2474,7 @@ mod tests {
             sync::mpsc,
         };
 
-        const LIMIT: Duration = Duration::from_secs(5);
+        const LIMIT: Duration = Duration::from_secs(if cfg!(windows) { 20 } else { 5 });
         let repo = LocalRepo::new()?;
         fs::write(repo.remote.join("edit.txt"), "PR change\n")?;
         let pr = repo.publish("PR proposal")?;
@@ -2082,9 +2534,14 @@ mod tests {
                 );
                 // git-remote-http (a descendant of git fetch) held this
                 // socket, so EOF proves it was stopped too.
-                assert_eq!(received.read(&mut [0])?, 0);
-                // Other tests may be between fork and exec with a copy of the
-                // lock descriptor. Allow that CLOEXEC copy to disappear.
+                let closed = received.read(&mut [0]);
+                #[cfg(windows)]
+                let closed = match closed {
+                    Err(err) if err.kind() == ErrorKind::ConnectionReset => Ok(0),
+                    result => result,
+                };
+                assert_eq!(closed?, 0);
+                // Allow for delayed release of the previous owner's file lock.
                 let deadline = Instant::now() + LIMIT;
                 loop {
                     match lock.try_lock() {
@@ -2136,7 +2593,7 @@ mod tests {
                     cancel: &cancel,
                 };
                 network.run(
-                    bare_git(&bare)
+                    bare_git(&bare)?
                         .arg("-c")
                         .arg(format!("core.hooksPath={}", hooks.display()))
                         .env("TEST_PREPARED_MARKER", &prepared)
@@ -2173,6 +2630,165 @@ mod tests {
 
         // Production fetch disables the test hook; no lock cleanup is needed.
         assert_eq!(repo.load(&next)?.pr.head, next.head);
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn force_killed_staged_fetch_leaves_published_refs_intact_and_can_retry() -> Result<()> {
+        use std::os::unix::{fs::PermissionsExt, process::CommandExt};
+
+        let repo = LocalRepo::new()?;
+        fs::write(repo.remote.join("edit.txt"), "previous revision\n")?;
+        let first = repo.publish("Previous revision")?;
+        repo.load(&first)?;
+        fs::write(repo.remote.join("edit.txt"), "next revision\n")?;
+        let next = repo.publish("Next revision")?;
+        repo.git(&["update-ref", "refs/heads/main", &next.head])?;
+
+        let bare = repo.checkout().with_file_name("git");
+        let refs = bare.join("refs/shelldon");
+        let old_base = fetched_oid(&bare, "refs/shelldon/base/7", "Read previous base")?;
+        let foreign_lock = refs.join("base/7.lock");
+        fs::write(&foreign_lock, "existing lock")?;
+        let hooks = repo.root.join("test-hooks");
+        let prepared = repo.root.join("staged-transaction-prepared");
+        fs::create_dir(&hooks)?;
+        let hook = hooks.join("reference-transaction");
+        fs::write(
+            &hook,
+            "#!/bin/sh\nif [ \"$1\" = prepared ]; then\n\
+             printf 'prepared\\n' > \"$TEST_PREPARED_MARKER\"\n\
+             exec sleep 30\nfi\n",
+        )?;
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o700))?;
+        let cancel = AtomicBool::new(false);
+        let origin = repo.remote.to_str().unwrap();
+        let staged = || {
+            fs::read_dir(&refs)
+                .unwrap()
+                .map(|entry| entry.unwrap())
+                .find(|entry| entry.file_name().to_string_lossy().starts_with("fetch-"))
+        };
+        let fetch = |transfer: &mut dyn FnMut(&mut Command) -> Result<()>| {
+            fetch_revision_staged(&bare, 7, Some("main"), origin, &cancel, transfer)
+        };
+        let failure = fetch(&mut |command| {
+            // Run the exact production fetch, but stall after Git acquires
+            // its locks and kill without the Unix runner's SIGTERM grace.
+            let stage = staged().context("Missing fetch staging directory")?.path();
+            let mut test = Command::new(command.get_program());
+            for (key, value) in command.get_envs() {
+                if let Some(value) = value {
+                    test.env(key, value);
+                } else {
+                    test.env_remove(key);
+                }
+            }
+            for arg in command.get_args() {
+                if arg == "fetch" {
+                    test.arg("-c")
+                        .arg(format!("core.hooksPath={}", hooks.display()));
+                }
+                test.arg(arg);
+            }
+            let mut child = test
+                .env("TEST_PREPARED_MARKER", &prepared)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped())
+                .process_group(0)
+                .spawn()?;
+            let deadline = Instant::now() + Duration::from_secs(5);
+            let phase = loop {
+                if prepared.is_file() || Instant::now() >= deadline {
+                    break Ok(());
+                }
+                match network_child_exited(&mut child) {
+                    Ok(false) => std::thread::sleep(Duration::from_millis(10)),
+                    outcome => break outcome.map(drop),
+                }
+            };
+            // SAFETY: the unreaped leader still reserves this process group ID.
+            unsafe { libc::kill(-(child.id() as libc::pid_t), libc::SIGKILL) };
+            let output = child.wait_with_output()?;
+            phase?;
+            ensure!(
+                prepared.is_file()
+                    && stage.join("head.lock").is_file()
+                    && stage.join("base.lock").is_file(),
+                "fetch did not leave both staged locks after hard kill: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+            cancel.store(true, Ordering::Release);
+            check_source_cancel(&cancel)
+        });
+        assert_eq!(failure.unwrap_err().to_string(), "PR source load cancelled");
+        assert!(staged().is_none());
+        assert_eq!(fs::read_to_string(&foreign_lock)?, "existing lock");
+        assert_eq!(
+            fetched_oid(&bare, "refs/shelldon/pr/7", "Read head")?,
+            first.head
+        );
+        assert_eq!(
+            fetched_oid(&bare, "refs/shelldon/base/7", "Read base")?,
+            old_base
+        );
+
+        // An unrelated lock also makes publication fail atomically. Only the
+        // fixture can remove it; a clean retry then publishes both new refs.
+        cancel.store(false, Ordering::Release);
+        let mut transfer = |command: &mut Command| {
+            Network {
+                directory: &repo.root,
+                cancel: &cancel,
+            }
+            .run(command, "Fetch test PR")
+            .map(drop)
+        };
+        assert!(
+            fetch(&mut transfer)
+                .unwrap_err()
+                .to_string()
+                .contains("Publish fetched PR refs")
+        );
+        assert_eq!(fs::read_to_string(&foreign_lock)?, "existing lock");
+        assert_eq!(
+            fetched_oid(&bare, "refs/shelldon/pr/7", "Read head")?,
+            first.head
+        );
+        fs::remove_file(foreign_lock)?;
+        let cancelled = fetch(&mut |command| {
+            transfer(command)?;
+            cancel.store(true, Ordering::Release);
+            Ok(())
+        });
+        assert_eq!(
+            cancelled.unwrap_err().to_string(),
+            "PR source load cancelled"
+        );
+        assert_eq!(
+            fetched_oid(&bare, "refs/shelldon/pr/7", "Read head")?,
+            first.head
+        );
+        assert_eq!(
+            fetched_oid(&bare, "refs/shelldon/base/7", "Read base")?,
+            old_base
+        );
+        cancel.store(false, Ordering::Release);
+        assert_eq!(
+            fetch(&mut transfer)?,
+            (next.head.clone(), Some(next.head.clone()))
+        );
+        assert_eq!(
+            fetched_oid(&bare, "refs/shelldon/pr/7", "Read head")?,
+            next.head
+        );
+        assert_eq!(
+            fetched_oid(&bare, "refs/shelldon/base/7", "Read base")?,
+            next.head
+        );
+        assert!(staged().is_none());
         Ok(())
     }
 
